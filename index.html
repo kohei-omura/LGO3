@@ -2545,6 +2545,9 @@ function planAiSR(style, srcW, srcH, quality) {
   let inScale = 1;
   const outPx = srcW * srcH * m.scale * m.scale;
   if(outPx > AI_SR_MAX_OUT_PX) inScale = Math.sqrt(AI_SR_MAX_OUT_PX / outPx);
+  // 写真調で元が大きい時（3倍未満）は、4倍の出力がちょうど目標の高さになるまで入力を縮める（計算量が約半分・iPhone の制限時間内に収める）。
+  //   細部は仕上げで元画像を混ぜて戻す（srFinish）
+  if(style === 'real' && need < 3) inScale = Math.min(inScale, target / (srcH * m.scale));
   return { key, model: m, inScale, target, need };
 }
 

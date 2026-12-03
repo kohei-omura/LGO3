@@ -59,6 +59,12 @@
     --muted:  #8b80ac;
     --green:  #6ee7b7;
     --sakura: #ffd6e0;
+    /* 色の成分（rgba(var(--gold-rgb), .3) のように透明度を付けて使う）。テーマで一緒に切り替える */
+    --gold-rgb:   232,201,106;
+    --rose-rgb:   244,154,173;
+    --violet-rgb: 167,139,250;
+    --green-rgb:  110,231,183;
+    --ink-rgb:    13,11,26;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,9 +78,9 @@
     content: '';
     position: fixed; inset: 0;
     background:
-      radial-gradient(ellipse at 20% 20%, rgba(167,139,250,.12) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 80%, rgba(244,154,173,.10) 0%, transparent 50%),
-      radial-gradient(ellipse at 50% 50%, rgba(232,201,106,.06) 0%, transparent 70%);
+      radial-gradient(ellipse at 20% 20%, rgba(var(--violet-rgb),.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(var(--rose-rgb),.10) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(var(--gold-rgb),.06) 0%, transparent 70%);
     pointer-events: none; z-index: 0;
   }
   .stars {
@@ -88,9 +94,9 @@
       radial-gradient(1px 1px at 15% 75%, rgba(255,255,255,.4), transparent),
       radial-gradient(1px 1px at 55% 85%, rgba(255,255,255,.3), transparent),
       radial-gradient(1px 1px at 80% 90%, rgba(255,255,255,.5), transparent),
-      radial-gradient(2px 2px at 40% 30%, rgba(232,201,106,.4), transparent),
-      radial-gradient(2px 2px at 65% 50%, rgba(167,139,250,.4), transparent),
-      radial-gradient(1.5px 1.5px at 25% 55%, rgba(244,154,173,.5), transparent);
+      radial-gradient(2px 2px at 40% 30%, rgba(var(--gold-rgb),.4), transparent),
+      radial-gradient(2px 2px at 65% 50%, rgba(var(--violet-rgb),.4), transparent),
+      radial-gradient(1.5px 1.5px at 25% 55%, rgba(var(--rose-rgb),.5), transparent);
   }
   .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   header { text-align: center; padding: 40px 0 28px; position: relative; }
@@ -110,13 +116,13 @@
   .image-header { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
   .image-header-left { display: flex; align-items: center; gap: 8px; }
   .image-header-label { font-family: 'Cinzel Decorative', serif; font-size: .6rem; letter-spacing: .2em; color: var(--gold); }
-  .image-theme-badge { font-size: .68rem; background: rgba(232,201,106,.12); border: 1px solid rgba(232,201,106,.25); color: var(--gold); padding: 2px 10px; border-radius: 20px; }
+  .image-theme-badge { font-size: .68rem; background: rgba(var(--gold-rgb),.12); border: 1px solid rgba(var(--gold-rgb),.25); color: var(--gold); padding: 2px 10px; border-radius: 20px; }
   .image-wrap { position: relative; width: 100%; min-height: 400px; background: linear-gradient(180deg, rgba(30,20,50,.8) 0%, rgba(10,8,25,.9) 100%); display: flex; align-items: center; justify-content: center; }
   .main-image { width: 100%; max-height: 78vh; object-fit: contain; background: transparent; display: block; opacity: 0; transition: opacity .8s ease; }
   .main-image.loaded { opacity: 1; }
   .loading-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(13,11,26,.85); transition: opacity .5s ease; }
   .loading-overlay.hidden { opacity: 0; pointer-events: none; }
-  .loading-icon { width: 56px; height: 56px; border: 2px solid rgba(232,201,106,.2); border-top-color: var(--gold); border-radius: 50%; animation: spin 1.2s linear infinite; }
+  .loading-icon { width: 56px; height: 56px; border: 2px solid rgba(var(--gold-rgb),.2); border-top-color: var(--gold); border-radius: 50%; animation: spin 1.2s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .loading-text { font-family: 'Shippori Mincho', serif; font-size: .8rem; color: var(--gold); letter-spacing: .15em; animation: pulse 2s ease-in-out infinite; }
   .loading-sub { font-size: .68rem; color: var(--muted); letter-spacing: .06em; }
@@ -132,23 +138,23 @@
   .action-row { display: flex; gap: 10px; padding: 0 20px 20px; }
   .btn { flex: 1; border: none; border-radius: 12px; padding: 12px 8px; font-size: .78rem; font-weight: 700; cursor: pointer; transition: all .2s ease; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .btn:active { transform: scale(.97); }
-  .btn-regen { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(244,154,173,.2)); border: 1px solid rgba(167,139,250,.35); color: var(--violet); }
-  .btn-regen:hover { background: linear-gradient(135deg, rgba(167,139,250,.3), rgba(244,154,173,.3)); }
-  .btn-dl { background: linear-gradient(135deg, rgba(232,201,106,.2), rgba(110,231,183,.15)); border: 1px solid rgba(232,201,106,.35); color: var(--gold); }
-  .btn-dl:hover { background: linear-gradient(135deg, rgba(232,201,106,.3), rgba(110,231,183,.25)); }
-  .btn-share { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(232,201,106,.14)); border: 1px solid rgba(167,139,250,.4); color: var(--gold); }
-  .btn-share:hover { background: linear-gradient(135deg, rgba(167,139,250,.3), rgba(232,201,106,.22)); }
+  .btn-regen { background: linear-gradient(135deg, rgba(var(--violet-rgb),.2), rgba(var(--rose-rgb),.2)); border: 1px solid rgba(var(--violet-rgb),.35); color: var(--violet); }
+  .btn-regen:hover { background: linear-gradient(135deg, rgba(var(--violet-rgb),.3), rgba(var(--rose-rgb),.3)); }
+  .btn-dl { background: linear-gradient(135deg, rgba(var(--gold-rgb),.2), rgba(var(--green-rgb),.15)); border: 1px solid rgba(var(--gold-rgb),.35); color: var(--gold); }
+  .btn-dl:hover { background: linear-gradient(135deg, rgba(var(--gold-rgb),.3), rgba(var(--green-rgb),.25)); }
+  .btn-share { background: linear-gradient(135deg, rgba(var(--violet-rgb),.2), rgba(var(--gold-rgb),.14)); border: 1px solid rgba(var(--violet-rgb),.4); color: var(--gold); }
+  .btn-share:hover { background: linear-gradient(135deg, rgba(var(--violet-rgb),.3), rgba(var(--gold-rgb),.22)); }
   .btn-share:disabled { opacity:.5; cursor:default; }
-  .btn-var { width: calc(100% - 40px); margin: 0 20px 20px; padding: 13px 8px; background: linear-gradient(135deg, rgba(167,139,250,.18), rgba(232,201,106,.12)); border:1px solid rgba(167,139,250,.4); color: var(--gold); font-weight:700; }
+  .btn-var { width: calc(100% - 40px); margin: 0 20px 20px; padding: 13px 8px; background: linear-gradient(135deg, rgba(var(--violet-rgb),.18), rgba(var(--gold-rgb),.12)); border:1px solid rgba(var(--violet-rgb),.4); color: var(--gold); font-weight:700; }
   .btn-var:disabled { opacity:.5; cursor:default; }
   .var-strip { display:flex; gap:8px; overflow-x:auto; margin: -8px 20px 20px; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
   .var-strip:empty { display:none; }
-  .var-thumb { position:relative; flex:0 0 auto; width:96px; height:144px; border-radius:12px; overflow:hidden; border:1px solid rgba(232,201,106,.3); cursor:pointer; background:rgba(255,255,255,.04); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.8rem; }
+  .var-thumb { position:relative; flex:0 0 auto; width:96px; height:144px; border-radius:12px; overflow:hidden; border:1px solid rgba(var(--gold-rgb),.3); cursor:pointer; background:rgba(255,255,255,.04); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.8rem; }
   .var-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
   .var-pick { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); color:#fff; font-size:.58rem; text-align:center; padding:3px 0; letter-spacing:.03em; }
   .var-fail { color: var(--muted); }
   .quality-badge { margin: 12px 20px 14px; padding: 8px 12px; border-radius: 10px; font-size: .72rem; line-height: 1.5; text-align: center; border: 1px solid var(--border); }
-  .quality-badge.native { color: var(--gold); border-color: rgba(232,201,106,.45); background: rgba(232,201,106,.08); }
+  .quality-badge.native { color: var(--gold); border-color: rgba(var(--gold-rgb),.45); background: rgba(var(--gold-rgb),.08); }
   .quality-badge.free { color: var(--muted); background: rgba(255,255,255,.03); }
   .quality-badge b { color: inherit; }
   .quality-badge .qb-note { display: block; margin-top: 2px; font-size: .66rem; opacity: .85; }
@@ -190,7 +196,7 @@
   .local-btns { display: flex; flex-wrap: wrap; gap: 6px; }
   .local-btns .settings-save-btn { margin-top: 6px; }
   .local-btns .settings-save-btn:disabled { opacity: .4; }
-  .modal-save { color: var(--gold); border-color: rgba(232,201,106,.35); }
+  .modal-save { color: var(--gold); border-color: rgba(var(--gold-rgb),.35); }
   .modal-close { width: 100%; padding: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .8rem; cursor: pointer; }
   .settings-toggle { text-align: center; margin-bottom: 10px; }
   .settings-toggle-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: .65rem; padding: 5px 14px; border-radius: 20px; cursor: pointer; letter-spacing: .08em; }
@@ -200,25 +206,25 @@
   .settings-input { width: 100%; padding: 8px 12px; background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: .74rem; outline: none; font-family: monospace; }
   .settings-hint { font-size: .6rem; color: var(--muted); margin-top: 6px; line-height: 1.6; }
   .settings-hint a { color: var(--violet); }
-  .settings-save-btn { margin-top: 8px; padding: 7px 16px; background: linear-gradient(135deg, rgba(167,139,250,.25), rgba(244,154,173,.2)); border: 1px solid rgba(167,139,250,.4); border-radius: 8px; color: var(--violet); font-size: .72rem; cursor: pointer; }
+  .settings-save-btn { margin-top: 8px; padding: 7px 16px; background: linear-gradient(135deg, rgba(var(--violet-rgb),.25), rgba(var(--rose-rgb),.2)); border: 1px solid rgba(var(--violet-rgb),.4); border-radius: 8px; color: var(--violet); font-size: .72rem; cursor: pointer; }
   .hist-del { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: .7rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
   .hist-fav { position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: .78rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
-  .hist-fav.on { color: var(--gold); border-color: rgba(232,201,106,.7); background: rgba(232,201,106,.22); }
-  .fav-filter { padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(232,201,106,.4); background: rgba(232,201,106,.08); color: var(--gold); font-size: .72rem; font-weight: 700; cursor: pointer; letter-spacing: .05em; }
-  .fav-filter.active { background: #e8c96a; color: #1a1206; border-color: #e8c96a; }
+  .hist-fav.on { color: var(--gold); border-color: rgba(var(--gold-rgb),.7); background: rgba(var(--gold-rgb),.22); }
+  .fav-filter { padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(var(--gold-rgb),.4); background: rgba(var(--gold-rgb),.08); color: var(--gold); font-size: .72rem; font-weight: 700; cursor: pointer; letter-spacing: .05em; }
+  .fav-filter.active { background: var(--gold); color: #1a1206; border-color: var(--gold); }
   .tab-row { display: flex; gap: 0; background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
   .tab-btn { flex: 1; padding: 10px 4px; background: none; border: none; color: var(--muted); font-size: .72rem; cursor: pointer; transition: all .2s; letter-spacing: .03em; }
-  .tab-btn.active { background: linear-gradient(135deg,rgba(167,139,250,.3),rgba(244,154,173,.2)); color: var(--text); font-weight: 700; }
+  .tab-btn.active { background: linear-gradient(135deg,rgba(var(--violet-rgb),.3),rgba(var(--rose-rgb),.2)); color: var(--text); font-weight: 700; }
   .panel { display: none; }
   .panel.active { display: block; }
   .free-section { padding: 0 0 16px; }
   .free-textarea { width: 100%; min-height: 90px; padding: 10px 12px; background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .74rem; line-height: 1.5; resize: vertical; font-family: 'Noto Sans JP',sans-serif; outline: none; margin-bottom: 8px; }
-  .free-textarea:focus { border-color: rgba(167,139,250,.5); }
+  .free-textarea:focus { border-color: rgba(var(--violet-rgb),.5); }
   .free-neg-label { font-size: .6rem; color: var(--muted); margin-bottom: 4px; display: block; }
-  .free-gen-btn { width: 100%; padding: 12px; background: linear-gradient(135deg,rgba(110,231,183,.25),rgba(56,189,248,.2)); border: 1px solid rgba(110,231,183,.4); border-radius: 12px; color: var(--green); font-size: .8rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
+  .free-gen-btn { width: 100%; padding: 12px; background: linear-gradient(135deg,rgba(var(--green-rgb),.25),rgba(56,189,248,.2)); border: 1px solid rgba(var(--green-rgb),.4); border-radius: 12px; color: var(--green); font-size: .8rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
   .img2img-section { padding: 0 0 16px; }
-  .upload-zone { border: 2px dashed rgba(167,139,250,.35); border-radius: 14px; padding: 24px 16px; text-align: center; cursor: pointer; background: rgba(167,139,250,.05); transition: all .2s; margin-bottom: 12px; }
-  .upload-zone:hover { background: rgba(167,139,250,.1); border-color: rgba(167,139,250,.6); }
+  .upload-zone { border: 2px dashed rgba(var(--violet-rgb),.35); border-radius: 14px; padding: 24px 16px; text-align: center; cursor: pointer; background: rgba(var(--violet-rgb),.05); transition: all .2s; margin-bottom: 12px; }
+  .upload-zone:hover { background: rgba(var(--violet-rgb),.1); border-color: rgba(var(--violet-rgb),.6); }
   .upload-zone input { display: none; }
   .upload-icon { font-size: 2rem; margin-bottom: 8px; }
   .upload-text { font-size: .74rem; color: var(--muted); }
@@ -228,19 +234,19 @@
   .strength-slider { flex: 1; accent-color: var(--violet); }
   .strength-val { font-size: .72rem; color: var(--violet); min-width: 28px; text-align: right; }
   .img2img-prompt { width: 100%; min-height: 60px; padding: 10px 12px; background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .74rem; line-height: 1.5; resize: vertical; font-family: 'Noto Sans JP',sans-serif; outline: none; margin-bottom: 8px; }
-  .img2img-gen-btn { width: 100%; padding: 12px; background: linear-gradient(135deg,rgba(244,154,173,.25),rgba(167,139,250,.2)); border: 1px solid rgba(244,154,173,.4); border-radius: 12px; color: var(--rose); font-size: .8rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
+  .img2img-gen-btn { width: 100%; padding: 12px; background: linear-gradient(135deg,rgba(var(--rose-rgb),.25),rgba(var(--violet-rgb),.2)); border: 1px solid rgba(var(--rose-rgb),.4); border-radius: 12px; color: var(--rose); font-size: .8rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
   .style-row { display: flex; gap: 8px; padding: 0 20px 14px; }
   .style-btn { flex: 1; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--muted); font-size: .72rem; cursor: pointer; transition: all .2s; letter-spacing: .04em; }
-  .style-btn.active-anime { background: linear-gradient(135deg, rgba(167,139,250,.25), rgba(244,154,173,.2)); border-color: rgba(167,139,250,.5); color: var(--violet); font-weight: 700; }
-  .style-btn.active-real { background: linear-gradient(135deg, rgba(232,201,106,.2), rgba(110,231,183,.15)); border-color: rgba(232,201,106,.4); color: var(--gold); font-weight: 700; }
+  .style-btn.active-anime { background: linear-gradient(135deg, rgba(var(--violet-rgb),.25), rgba(var(--rose-rgb),.2)); border-color: rgba(var(--violet-rgb),.5); color: var(--violet); font-weight: 700; }
+  .style-btn.active-real { background: linear-gradient(135deg, rgba(var(--gold-rgb),.2), rgba(var(--green-rgb),.15)); border-color: rgba(var(--gold-rgb),.4); color: var(--gold); font-weight: 700; }
   .quality-row { display: flex; gap: 8px; margin: 4px 0 12px; }
   .quality-btn { flex: 1; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--muted); font-size: .7rem; cursor: pointer; transition: all .2s; letter-spacing: .03em; line-height: 1.3; }
   .quality-btn small { display: block; font-size: .54rem; opacity: .75; margin-top: 2px; }
-  .quality-btn.active { background: linear-gradient(135deg, rgba(232,201,106,.22), rgba(167,139,250,.18)); border-color: rgba(232,201,106,.5); color: var(--gold); font-weight: 700; }
+  .quality-btn.active { background: linear-gradient(135deg, rgba(var(--gold-rgb),.22), rgba(var(--violet-rgb),.18)); border-color: rgba(var(--gold-rgb),.5); color: var(--gold); font-weight: 700; }
   .custom-section { padding: 0 20px 16px; }
   .custom-label { font-size: .6rem; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; display: block; }
   .custom-input { width: 100%; padding: 10px 12px; background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .74rem; line-height: 1.5; resize: vertical; min-height: 60px; max-height: 120px; font-family: 'Noto Sans JP', sans-serif; outline: none; }
-  .custom-input:focus { border-color: rgba(167,139,250,.5); }
+  .custom-input:focus { border-color: rgba(var(--violet-rgb),.5); }
   .custom-hint { font-size: .6rem; color: var(--muted); margin-top: 4px; }
   @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
   .image-card { animation: fadeUp .6s ease both; }
@@ -249,10 +255,10 @@
   .history-section { animation: fadeUp .6s .3s ease both; }
   .lucky-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 14px; }
   .lucky-tag { font-size: .65rem; padding: 3px 10px; border-radius: 20px; border: 1px solid; letter-spacing: .04em; }
-  .hist-more { grid-column: 1/-1; margin-top: 4px; padding: 11px; background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.32); border-radius: 12px; color: var(--violet); font-size: .76rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
-  .toast { position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 88%; text-align: center; background: rgba(20,17,40,.96); color: #f0eaff; border: 1px solid rgba(167,139,250,.4); border-radius: 12px; padding: 10px 18px; font-size: .78rem; z-index: 9999; box-shadow: 0 8px 30px rgba(0,0,0,.5); transition: opacity .4s; }
+  .hist-more { grid-column: 1/-1; margin-top: 4px; padding: 11px; background: rgba(var(--violet-rgb),.12); border: 1px solid rgba(var(--violet-rgb),.32); border-radius: 12px; color: var(--violet); font-size: .76rem; font-weight: 700; cursor: pointer; letter-spacing: .06em; }
+  .toast { position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 88%; text-align: center; background: rgba(20,17,40,.96); color: #f0eaff; border: 1px solid rgba(var(--violet-rgb),.4); border-radius: 12px; padding: 10px 18px; font-size: .78rem; z-index: 9999; box-shadow: 0 8px 30px rgba(0,0,0,.5); transition: opacity .4s; }
   .no-history { text-align: center; padding: 30px; color: var(--muted); font-size: .78rem; }
-  .gen-status { font-size: .72rem; color: var(--gold); text-align: center; padding: 6px 12px; background: rgba(232,201,106,.08); border-radius: 8px; margin: 0 20px 12px; display: none; }
+  .gen-status { font-size: .72rem; color: var(--gold); text-align: center; padding: 6px 12px; background: rgba(var(--gold-rgb),.08); border-radius: 8px; margin: 0 20px 12px; display: none; }
   .gen-status.show { display: block; }
   /* ── 仕上げ（見た目の統一） ── */
   body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
@@ -263,21 +269,174 @@
   :where(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 10px; }
   /* 指で触れる端末ではホバーの色変化を出さない（押したあとに色が残るのを防ぐ） */
   @media (hover: none) {
-    .btn-regen:hover { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(244,154,173,.2)); }
-    .btn-dl:hover { background: linear-gradient(135deg, rgba(232,201,106,.2), rgba(110,231,183,.15)); }
-    .btn-share:hover { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(232,201,106,.14)); }
+    .btn-regen:hover { background: linear-gradient(135deg, rgba(var(--violet-rgb),.2), rgba(var(--rose-rgb),.2)); }
+    .btn-dl:hover { background: linear-gradient(135deg, rgba(var(--gold-rgb),.2), rgba(var(--green-rgb),.15)); }
+    .btn-share:hover { background: linear-gradient(135deg, rgba(var(--violet-rgb),.2), rgba(var(--gold-rgb),.14)); }
   }
+  /* ════════════════════════════════════════════════════════════
+     ガラス調デザイン（第2版）
+       ・背景: テーマ色のオーロラがゆっくり流れ、星がまたたき、ときどき流れ星
+       ・カード: すりガラス（背景がぼけて透ける・上辺に光の反射・ふちに細い光）
+       ・色はすべてテーマの変数（--gold / --rose / --violet / --ink とその -rgb）から作る → 着せ替えで全体が変わる
+       ・透け感は --glass-a（白の濃さ）と --blur（ぼかし）で3段階（設定で切り替え）
+     ════════════════════════════════════════════════════════════ */
+  :root { --glass-a: .08; --blur: 18px; --muted: #a99fcc; --edge: rgba(255,255,255,.18); }
+  body { background: radial-gradient(120% 80% at 50% 0%, rgba(var(--violet-rgb),.16), transparent 60%), var(--ink); }
+  body::before {
+    background:
+      radial-gradient(60vmax 60vmax at 12% 8%,  rgba(var(--violet-rgb),.30), transparent 62%),
+      radial-gradient(55vmax 55vmax at 92% 38%, rgba(var(--rose-rgb),.24),   transparent 62%),
+      radial-gradient(65vmax 65vmax at 30% 96%, rgba(var(--gold-rgb),.20),   transparent 64%);
+    animation: auroraDrift 28s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes auroraDrift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(4%, -3%, 0) scale(1.08); }
+    100% { transform: translate3d(-3%, 4%, 0) scale(1.02); }
+  }
+  /* 2枚目のオーロラ（逆向きに流れる） */
+  .aurora { position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(40vmax 30vmax at 78% 12%, rgba(var(--gold-rgb),.16), transparent 70%),
+      radial-gradient(45vmax 35vmax at 15% 55%, rgba(var(--rose-rgb),.14), transparent 70%),
+      conic-gradient(from 200deg at 50% 50%, transparent, rgba(var(--violet-rgb),.06), transparent 40%);
+    animation: auroraDrift 36s ease-in-out -12s infinite alternate-reverse; will-change: transform; }
+  .stars { animation: twinkle 5.5s ease-in-out infinite alternate; }
+  .stars::after { content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 22% 28%, rgba(255,255,255,.7), transparent),
+      radial-gradient(1px 1px at 62% 18%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1.5px 1.5px at 84% 72%, rgba(var(--gold-rgb),.8), transparent),
+      radial-gradient(1px 1px at 8% 88%, rgba(255,255,255,.5), transparent),
+      radial-gradient(2px 2px at 46% 64%, rgba(var(--rose-rgb),.6), transparent),
+      radial-gradient(1px 1px at 74% 44%, rgba(255,255,255,.55), transparent),
+      radial-gradient(1.5px 1.5px at 36% 82%, rgba(var(--violet-rgb),.7), transparent);
+    animation: twinkle 4.2s ease-in-out -2s infinite alternate-reverse; }
+  /* 流れ星（約14秒ごとに1本） */
+  .stars::before { content: ''; position: absolute; top: 12%; left: -20%; width: 140px; height: 1.5px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), rgba(var(--gold-rgb),.9));
+    filter: drop-shadow(0 0 6px rgba(var(--gold-rgb),.8)); transform: rotate(-18deg); opacity: 0;
+    animation: shoot 14s ease-in 3s infinite; }
+  @keyframes twinkle { from { opacity: .55; } to { opacity: 1; } }
+  @keyframes shoot {
+    0%   { transform: translate3d(0, 0, 0) rotate(-18deg); opacity: 0; }
+    2%   { opacity: 1; }
+    9%   { transform: translate3d(130vw, 42vw, 0) rotate(-18deg); opacity: 0; }
+    100% { transform: translate3d(130vw, 42vw, 0) rotate(-18deg); opacity: 0; }
+  }
+
+  /* ── 見出し: 金の文字に光が流れ、後ろに開運の光輪 ── */
+  header { isolation: isolate; }
+  header::before { content: ''; position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -138px 0 0 -130px; border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle, rgba(var(--gold-rgb),.22) 0%, rgba(var(--rose-rgb),.10) 38%, transparent 68%);
+    animation: haloPulse 6s ease-in-out infinite; }
+  header::after { content: ''; position: absolute; left: 50%; top: 50%; width: 196px; height: 196px; margin: -106px 0 0 -98px; border-radius: 50%; z-index: -1;
+    background: conic-gradient(from 0deg, transparent 0 10%, rgba(var(--gold-rgb),.55) 18%, transparent 26% 48%, rgba(var(--rose-rgb),.45) 56%, transparent 64% 80%, rgba(var(--violet-rgb),.5) 88%, transparent 96%);
+    -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%, #000 66.5%, transparent 67.5%); mask: radial-gradient(circle, transparent 64%, #000 65%, #000 66.5%, transparent 67.5%);
+    animation: ringSpin 24s linear infinite; opacity: .8; }
+  @keyframes haloPulse { 0%,100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+  @keyframes ringSpin { to { transform: rotate(360deg); } }
+  .header-title { font-size: 1.95rem; letter-spacing: .06em; background-size: 220% 100%;
+    background-image: linear-gradient(110deg, var(--gold) 0%, #fff6d8 18%, var(--rose) 40%, var(--violet) 62%, #fff6d8 80%, var(--gold) 100%);
+    animation: titleShine 9s linear infinite; filter: drop-shadow(0 2px 18px rgba(var(--gold-rgb),.35)); }
+  @keyframes titleShine { to { background-position: -220% 0; } }
+  .header-subtitle { text-shadow: 0 0 12px rgba(var(--gold-rgb),.6); }
+  .header-date { color: rgba(255,255,255,.72); }
+
+  /* ── すりガラスのカード ── */
+  .fortune-bar, .image-card, .div-card, .settings-panel, .tab-row, .modal-inner {
+    background: linear-gradient(150deg, rgba(255,255,255,calc(var(--glass-a) + .06)) 0%, rgba(255,255,255,var(--glass-a)) 40%, rgba(255,255,255,calc(var(--glass-a) * .55)) 100%);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
+    border: 1px solid var(--edge);
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,.7), 0 0 40px -18px rgba(var(--gold-rgb),.25),
+                inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.08);
+  }
+  .fortune-bar { border-radius: 20px; padding: 16px 14px; }
+  .div-card { border-radius: 22px; }
+  .image-card { border-radius: 22px; }
+  .image-header { border-bottom-color: rgba(255,255,255,.12); }
+  .image-wrap { background: linear-gradient(180deg, rgba(var(--ink-rgb),.35) 0%, rgba(var(--ink-rgb),.55) 100%); }
+  .prompt-section, .palette-row { border-top-color: rgba(255,255,255,.1); }
+  .settings-panel { border-radius: 20px; }
+  .modal-inner { background-color: rgba(var(--ink-rgb),.55); }
+  .modal-overlay { background: rgba(var(--ink-rgb),.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+  /* 運気の数字は光らせる */
+  .fb-label { color: rgba(255,255,255,.6); }
+  .fb-value { font-size: .86rem; text-shadow: 0 0 14px currentColor; }
+  #fb-score { font-size: 1.02rem; letter-spacing: .02em; }
+
+  /* カードの中の小さな面も薄いガラスに */
+  .div-item, .style-btn, .quality-btn, .custom-input, .free-textarea, .img2img-prompt, .settings-input, .local-box {
+    background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border-color: rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .div-item { border-radius: 14px; }
+  .custom-input::placeholder, .free-textarea::placeholder { color: rgba(255,255,255,.4); }
+  .lucky-tag { background: rgba(255,255,255,.06); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .tab-row { border-radius: 18px; padding: 4px; gap: 4px; }
+  .tab-btn { border-radius: 14px; color: rgba(255,255,255,.7); }
+  .tab-btn.active { background: linear-gradient(135deg, rgba(var(--violet-rgb),.45), rgba(var(--rose-rgb),.32)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px -8px rgba(var(--violet-rgb),.8); }
+
+  /* ── ボタン: 再生成（生成する）は光る金のボタン、他はガラス ── */
+  .btn { border-radius: 14px; position: relative; overflow: hidden; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+  .btn-regen, .btn-regen:hover {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--rose) 55%, var(--violet) 100%); border: 1px solid rgba(255,255,255,.45); color: #1b1030; font-weight: 800;
+    box-shadow: 0 10px 28px -10px rgba(var(--rose-rgb),.9), 0 0 22px -6px rgba(var(--gold-rgb),.7), inset 0 1px 0 rgba(255,255,255,.6); }
+  .btn-regen::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-18deg); animation: sheen 4.5s ease-in-out 1.5s infinite; }
+  @keyframes sheen { 0% { left: -60%; } 30%, 100% { left: 130%; } }
+  .btn-regen:disabled::after { animation: none; display: none; }
+  .btn-dl, .btn-share, .btn-var, .btn-dl:hover, .btn-share:hover {
+    background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 1px solid rgba(var(--gold-rgb),.4); color: var(--gold); }
+  .btn-var { border-color: rgba(var(--violet-rgb),.45); color: #fff; }
+  .settings-toggle-btn { background: rgba(255,255,255,.07); border-color: var(--edge); color: rgba(255,255,255,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .quality-badge { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .hist-item { border-radius: 16px; border-color: var(--edge); box-shadow: 0 12px 28px -18px rgba(0,0,0,.8), 0 0 0 1px rgba(var(--gold-rgb),.06); }
+  .toast { background: rgba(var(--ink-rgb),.72); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+
+  /* 画像が出たら、カードのふちに開運のオーラがゆっくり脈打つ */
+  .image-card:has(.main-image.loaded) { animation: fadeUp .6s ease both, aura 7s ease-in-out 1s infinite; }
+  @keyframes aura {
+    0%, 100% { box-shadow: 0 24px 60px -30px rgba(0,0,0,.7), 0 0 36px -16px rgba(var(--gold-rgb),.35), inset 0 1px 0 rgba(255,255,255,.32); }
+    50%      { box-shadow: 0 24px 60px -30px rgba(0,0,0,.7), 0 0 60px -10px rgba(var(--rose-rgb),.45), inset 0 1px 0 rgba(255,255,255,.32); }
+  }
+
+  /* ── 着せ替え（テーマカラー）の選択欄 ── */
+  .theme-btn { position: absolute; top: 14px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--edge);
+    background: conic-gradient(from 180deg, var(--gold), var(--rose), var(--violet), var(--gold)); box-shadow: 0 0 18px -4px rgba(var(--gold-rgb),.8), inset 0 0 0 3px rgba(var(--ink-rgb),.55);
+    cursor: pointer; display: grid; place-items: center; font-size: 1rem; z-index: 2; }
+  .theme-section { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 6px 0 10px; }
+  .theme-chip { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: rgba(255,255,255,.78); font-size: .6rem; cursor: pointer; font-family: inherit; }
+  .theme-chip .sw { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 6px 16px -8px rgba(0,0,0,.8), inset 0 2px 6px rgba(255,255,255,.35); transition: transform .2s; position: relative; }
+  .theme-chip.on .sw { border-color: #fff; transform: scale(1.08); box-shadow: 0 0 0 3px rgba(255,255,255,.18), 0 0 18px -2px rgba(255,255,255,.55), inset 0 2px 6px rgba(255,255,255,.35); }
+  .theme-chip.on { color: #fff; font-weight: 700; }
+  .theme-chip small { white-space: nowrap; font-size: .5rem; letter-spacing: -.02em; }
+  .theme-chip input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+  .glass-row { display: flex; gap: 8px; }
+  .glass-row .quality-btn { padding: 8px 4px; }
+  /* AI超解像の間は背景・見出しの動きを止める（iPhone の GPU を超解像に回す） */
+  body.sr-busy::before, body.sr-busy .aurora, body.sr-busy .stars, body.sr-busy .stars::before, body.sr-busy .stars::after,
+  body.sr-busy header::before, body.sr-busy header::after, body.sr-busy .header-title, body.sr-busy .btn-regen::after, body.sr-busy .image-card { animation-play-state: paused !important; }
   /* 動きを減らす設定の時は、アニメーションを止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   }
 </style>
+<script>
+/* テーマカラーとガラスの透け感を、描画の前に当てる（保存済みの色。決め方は本体の applyTheme） */
+(function(){ try { var v = JSON.parse(localStorage.getItem('lg_theme_vars') || 'null'); if(v) { var st = document.documentElement.style; for(var k in v) st.setProperty(k, v[k]); var m = document.querySelector('meta[name="theme-color"]'); if(m && v['--ink']) m.setAttribute('content', v['--ink']); } } catch(e) {} })();
+</script>
 </head>
 <body>
-<div class="stars"></div>
+<div class="aurora" aria-hidden="true"></div>
+<div class="stars" aria-hidden="true"></div>
 <div class="wrap">
 
   <header>
+    <button class="theme-btn" type="button" onclick="openThemeSettings()" aria-label="テーマカラーを変える" title="テーマカラーを変える">🎨</button>
     <div class="header-subtitle">DAILY FORTUNE GIRL</div>
     <div class="header-title">運気の女神</div>
     <div class="header-date" id="headerDate">—</div>
@@ -389,6 +548,17 @@
     <button class="settings-toggle-btn" onclick="toggleSettings()">⚙ 画質・高速化の設定</button>
   </div>
   <div class="settings-panel" id="settingsPanel">
+    <div class="theme-section" id="themeSection">
+      <label class="settings-label">🎨 テーマカラー（開運の色で着せ替え）</label>
+      <div class="theme-grid" id="themeGrid"></div>
+      <label class="settings-label">✦ ガラスの透け感</label>
+      <div class="glass-row" id="glassRow">
+        <button class="quality-btn" data-g="clear" onclick="setGlass('clear')">💧 透明<small>よく透ける</small></button>
+        <button class="quality-btn" data-g="normal" onclick="setGlass('normal')">🔮 標準<small>おすすめ</small></button>
+        <button class="quality-btn" data-g="frost" onclick="setGlass('frost')">❄️ すりガラス<small>文字が読みやすい</small></button>
+      </div>
+      <div class="settings-hint">「今日のラッキーカラー」は、その日の占いの開運色に毎日自動で着せ替わります。「好きな色」は丸を押して色を選べます。</div>
+    </div>
     <label class="settings-label">✦ 画質モード（速度↔画質）</label>
     <div class="quality-row" id="qualityRow">
       <button class="quality-btn" data-q="fast" onclick="setImgQuality('fast')">⚡高速<small>等倍・最速</small></button>
@@ -1112,6 +1282,101 @@ const LUCKY_COLORS = {
   水: [{name:'瑠璃色', hex:'#4169E1'}, {name:'水色', hex:'#87CEEB'}, {name:'藍色', hex:'#191970'}],
 };
 // ════════════════════════════════════════
+//  テーマカラー（着せ替え）とガラスの透け感
+//    色の役割: gold＝主役の光（ボタン・見出し）／rose＝二番目／violet＝三番目／ink＝背景の夜空
+//    「今日のラッキーカラー」はその日の開運色から、「好きな色」は選んだ1色から、残りの色を色相をずらして作る
+//    決まった色は lg_theme_vars に保存し、次に開いた時は <head> の小さなスクリプトが描画前に当てる（色のちらつき防止）
+// ════════════════════════════════════════
+const THEMES = [
+  { id: 'starry', name: '星夜',   sub: '既定',   gold: '#e8c96a', rose: '#f49aad', violet: '#a78bfa', ink: '#0d0b1a' },
+  { id: 'gold',   name: '金運',   sub: '黄金',   gold: '#ffd46e', rose: '#ff9e7a', violet: '#e7b3ff', ink: '#140c03' },
+  { id: 'sakura', name: '恋愛',   sub: '桜',     gold: '#ffd1e3', rose: '#ff8fb8', violet: '#c9a2ff', ink: '#1a0a14' },
+  { id: 'jade',   name: '健康',   sub: '翡翠',   gold: '#b9f3a2', rose: '#6ee7c8', violet: '#7cc9ff', ink: '#03130f' },
+  { id: 'sky',    name: '仕事',   sub: '蒼天',   gold: '#ffe08a', rose: '#8cc8ff', violet: '#8b9cff', ink: '#050b1c' },
+  { id: 'ruby',   name: '情熱',   sub: '紅',     gold: '#ffd36b', rose: '#ff6b8b', violet: '#ff8fd8', ink: '#1a0409' },
+  { id: 'lucky',  name: '今日の', sub: 'ラッキーカラー' },
+  { id: 'custom', name: '好きな色', sub: '自分で選ぶ' },
+];
+const GLASS = { clear: { a: .04, blur: '10px' }, normal: { a: .08, blur: '18px' }, frost: { a: .14, blur: '28px' } };
+const _hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); if(!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+function _rgbHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if(mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [h, s, l];
+}
+function _hslHex(h, s, l) {
+  h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+// 1色からテーマ一式を作る（明るさ・鮮やかさは光って見える範囲にそろえる）
+function themeFromColor(hex) {
+  const rgb = _hexRgb(hex); if(!rgb) return THEMES[0];
+  const [h, s0] = _rgbHsl(rgb), s = Math.max(.55, Math.min(.95, s0 + .15));
+  return { gold: _hslHex(h, s, .74), rose: _hslHex(h + 34, s, .74), violet: _hslHex(h - 40, Math.max(.5, s - .05), .76), ink: _hslHex(h, .5, .055) };
+}
+// 開運色の中から、テーマにできる鮮やかさの色を選ぶ（白磁・銀など無彩色は避ける）
+function pickLuckyHex(list) {
+  for(const c of list || []) { const rgb = _hexRgb(c.hex); if(rgb && _rgbHsl(rgb)[1] >= .25) return c.hex; }
+  return (list && list[0] && list[0].hex) || '#e8c96a';
+}
+function getThemeId() { const v = lsGet('lg_theme'); return THEMES.some(t => t.id === v) ? v : 'starry'; }
+function getGlass() { const v = lsGet('lg_glass'); return GLASS[v] ? v : 'normal'; }
+function themeColors(id) {
+  if(id === 'lucky')  return themeFromColor(lsGet('lg_theme_lucky_hex') || '#50C878');
+  if(id === 'custom') return themeFromColor(lsGet('lg_theme_custom') || '#ff8fb8');
+  return THEMES.find(t => t.id === id) || THEMES[0];
+}
+function applyTheme(id) {
+  const c = themeColors(id || getThemeId()), g = GLASS[getGlass()];
+  const vars = {};
+  for(const k of ['gold', 'rose', 'violet', 'ink']) { const rgb = _hexRgb(c[k]); if(!rgb) continue; vars['--' + k] = c[k]; vars['--' + k + '-rgb'] = rgb.join(','); }
+  const ink = _hexRgb(c.ink) || [13, 11, 26];
+  vars['--deep'] = 'rgb(' + ink.map(v => Math.min(255, v + 6)).join(',') + ')';
+  vars['--card'] = 'rgb(' + ink.map(v => Math.min(255, v + 14)).join(',') + ')';
+  vars['--glass-a'] = String(g.a); vars['--blur'] = g.blur;
+  const st = document.documentElement.style;
+  for(const k in vars) st.setProperty(k, vars[k]);
+  lsSet('lg_theme_vars', JSON.stringify(vars));
+  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', c.ink);
+  renderThemeGrid();
+}
+function setTheme(id) { lsSet('lg_theme', id); applyTheme(id); }
+function setCustomColor(hex) { if(!_hexRgb(hex)) return; lsSet('lg_theme_custom', hex); setTheme('custom'); }
+function setGlass(v) { if(!GLASS[v]) return; lsSet('lg_glass', v); applyTheme(); }
+// 占いの描画のたびに呼ばれる: 今日の開運色を覚え、「今日のラッキーカラー」なら着せ替える
+function themeOnLuckyColors(list) {
+  const hex = pickLuckyHex(list), prev = lsGet('lg_theme_lucky_hex');
+  lsSet('lg_theme_lucky_hex', hex); window._luckyColorName = ((list || []).find(c => c.hex === hex) || {}).name || '';
+  if(getThemeId() === 'lucky' && prev !== hex) applyTheme('lucky'); else renderThemeGrid();
+}
+function renderThemeGrid() {
+  const grid = document.getElementById('themeGrid'); if(!grid) return;
+  const cur = getThemeId();
+  grid.innerHTML = THEMES.map(t => {
+    const c = themeColors(t.id);
+    const bg = `conic-gradient(from 210deg, ${c.gold}, ${c.rose}, ${c.violet}, ${c.gold})`;
+    const sub = t.id === 'lucky' && window._luckyColorName ? window._luckyColorName : t.sub;
+    const picker = t.id === 'custom' ? `<input type="color" value="${esc(lsGet('lg_theme_custom') || '#ff8fb8')}" aria-label="好きな色を選ぶ" onchange="setCustomColor(this.value)" oninput="setCustomColor(this.value)">` : '';
+    const icon = t.id === 'lucky' ? '🍀' : t.id === 'custom' ? '🎨' : '';
+    return `<button type="button" class="theme-chip${t.id === cur ? ' on' : ''}" onclick="${t.id === 'custom' ? '' : `setTheme('${t.id}')`}" aria-pressed="${t.id === cur}">
+      <span class="sw" style="background:${bg}">${icon ? `<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:1rem">${icon}</span>` : ''}${picker}</span>
+      <span>${esc(t.name)}<br><small style="opacity:.7">${esc(sub)}</small></span></button>`;
+  }).join('');
+  document.querySelectorAll('#glassRow .quality-btn').forEach(b => b.classList.toggle('active', b.dataset.g === getGlass()));
+}
+// 見出しの🎨: 設定を開いてテーマ欄まで移動
+function openThemeSettings() {
+  const panel = document.getElementById('settingsPanel');
+  if(panel && !panel.classList.contains('open')) toggleSettings();
+  renderThemeGrid();
+  const sec = document.getElementById('themeSection');
+  if(sec) setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+}
+// ════════════════════════════════════════
 //  APP STATE
 // ════════════════════════════════════════
 let currentDiv        = null;
@@ -1178,6 +1443,7 @@ function computeToday() {
   const element    = BIRTH_ELEM.element;
   const elemLabel  = BIRTH_ELEM.label;
   const luckyColors= LUCKY_COLORS[element] || LUCKY_COLORS['金'];
+  try { themeOnLuckyColors(luckyColors); } catch(e) {}
   return { now, rokuyo, moon, pillar, yearPillar, monthPillar, hourPillar,
            tarot, kyusei, kyuseiInfo, moonSign, ascendant, ziwei, numerology,
            tsuhenDay, tenchusatsu, score, element, elemLabel, luckyColors,
@@ -1262,11 +1528,11 @@ function updateUI(div) {
     <div class="div-item" style="grid-column:1/-1">
       <div class="div-item-label">🔢 数秘術 ── 個人数 × 今日の数 リーディング</div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 4px">
-        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(110,231,183,.15);border:1px solid rgba(110,231,183,.3);color:#6EE7B7">
+        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(var(--green-rgb),.15);border:1px solid rgba(var(--green-rgb),.3);color:#6EE7B7">
           ${numerology.lifePathSymbol} 個人数&nbsp;<strong>${numerology.lifePathNum}</strong>&nbsp;${numerology.lifePathLabel}
         </span>
         <span style="color:var(--muted);font-size:.72rem">⟷</span>
-        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(232,201,106,.15);border:1px solid rgba(232,201,106,.3);color:${numerology.universalColor}">
+        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(var(--gold-rgb),.15);border:1px solid rgba(var(--gold-rgb),.3);color:${numerology.universalColor}">
           ${numerology.universalSymbol} 今日の数&nbsp;<strong>${numerology.universalNum}</strong>&nbsp;${numerology.universalLabel}${numerology.isMaster ? '&nbsp;✨' : ''}
         </span>
       </div>
@@ -1276,7 +1542,7 @@ function updateUI(div) {
       <div style="font-size:.62rem;color:rgba(240,234,255,.65);line-height:1.7;margin-bottom:4px">
         ${numerology.energy}
       </div>
-      <div style="font-size:.62rem;color:var(--gold);background:rgba(232,201,106,.08);border-left:2px solid rgba(232,201,106,.4);padding:4px 8px;border-radius:0 6px 6px 0">
+      <div style="font-size:.62rem;color:var(--gold);background:rgba(var(--gold-rgb),.08);border-left:2px solid rgba(var(--gold-rgb),.4);padding:4px 8px;border-radius:0 6px 6px 0">
         ▶ ${numerology.advice}
       </div>
       <div style="font-size:.6rem;color:var(--muted);margin-top:4px">🍀 ラッキーアクション：${numerology.lucky}</div>
@@ -2256,7 +2522,7 @@ function setAiSrEnabled(on) {
 // 長辺の目標px。AI超解像が使える時は高画質を 3072px まで引き上げる
 function upscaleTargetH(quality, ai) {
   if(quality === 'hq')       return ai ? 3072 : 2304;
-  if(quality === 'balanced') return 1536;
+  if(quality === 'balanced') return ai ? 2304 : 1536;   // AI超解像が使える時はバランスも 1.5 倍まで（拡大しても粗くならないように）
   return 0;                                // fast = 等倍
 }
 // どのモデルで何倍にするか。不要/不可なら null
@@ -2267,7 +2533,8 @@ function planAiSR(style, srcW, srcH, quality) {
   const need = target / srcH;
   let key;
   if(style === 'real') {
-    if(need <= 2.2) return null;          // 写真調は FLUX 等の高解像度ソースならキャンバス拡大で十分
+    // 写真調も、元が高解像度（FLUX 1024×1536 など）でも必ず AI で仕上げる（旧版は 2.2 倍以下を通常の拡大にしていて、拡大すると粗かった）。
+    //   4 倍モデルの出力が上限を超える分は、下の inScale で入力を縮めてから推論し、目標の大きさへ縮めて仕上げる
     key = 'general4x';
   } else {
     // 高画質かつ2倍以内 → 最も綺麗な Real-CUGAN。それ以外は軽量な Real-ESRGAN anime 4x
@@ -2278,7 +2545,7 @@ function planAiSR(style, srcW, srcH, quality) {
   let inScale = 1;
   const outPx = srcW * srcH * m.scale * m.scale;
   if(outPx > AI_SR_MAX_OUT_PX) inScale = Math.sqrt(AI_SR_MAX_OUT_PX / outPx);
-  return { key, model: m, inScale, target };
+  return { key, model: m, inScale, target, need };
 }
 
 const AI_SR = (() => {
@@ -2376,12 +2643,14 @@ async function aiUpscaleCanvas(srcEl, plan, opt) {
 //   元画像を滑らかに拡大したものを 65% 混ぜて質感を戻し、ごく弱い粒子（輝度のみ）を足す。
 //   PC で比較し、AI拡大のみ／AIなし（目元がギザギザ）より自然だった方式。
 //   45% だと竹・草の葉の輪郭が線画のように浮いた（実機 21b）。65% で線が目立たなくなり、80% だとぼやける（PC で比較）
-const SR_REAL_MIX = 0.65, SR_REAL_GRAIN = 3;
+const SR_REAL_MIX = 0.65, SR_REAL_MIX_HIRES = 0.4, SR_REAL_GRAIN = 3;
 function srFinish(cv, srcEl, plan) {
   if(plan.key !== 'general4x') return cv;
   try {
     const x = cv.getContext('2d', { willReadFrequently: true });
-    x.save(); x.globalAlpha = SR_REAL_MIX; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    // 元が十分大きい時（拡大が 3 倍未満＝FLUX など）は元の細部がきれいなので、AI の仕上げを多めに使う
+    const mix = plan.need && plan.need < 3 ? SR_REAL_MIX_HIRES : SR_REAL_MIX;
+    x.save(); x.globalAlpha = mix; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(srcEl, 0, 0, cv.width, cv.height); x.restore();
     const W = cv.width, H = cv.height, band = 256;            // 帯ごとに処理して一時メモリを抑える
     let r = 0x9e3779b9 ^ (W * 31 + H);
@@ -2821,6 +3090,7 @@ async function runAiEnhance(off, plan, ctx) {
   _renderQualityBadge();
   const ac = new AbortController(); _srAbort = ac;
   const to = setTimeout(() => ac.abort(), AI_SR_TIMEOUT_MS);
+  document.body.classList.add('sr-busy');          // 背景の動きを止めて、AI超解像に GPU を回す
   lsSet(SR_RUN_KEY, String(Date.now()));
   let lastPaint = 0;
   const swapIn = async (cv) => {
@@ -2856,7 +3126,7 @@ async function runAiEnhance(off, plan, ctx) {
     clearTimeout(to);
     lsSet(SR_RUN_KEY, null);
     if(_srAbort === ac) _srAbort = null;
-    if(!_srAbort) AI_SR.release();                // 次の生成に備えて GPU メモリを返す（別の超解像が走っていなければ）
+    if(!_srAbort) { AI_SR.release(); document.body.classList.remove('sr-busy'); }   // 次の生成に備えて GPU メモリを返す（別の超解像が走っていなければ）
     _heavyEndAt = Date.now();
     if(ctx.token === GEN_TOKEN) _renderQualityBadge();
   }
@@ -3930,6 +4200,7 @@ function refreshDivination() {
 }
 
 async function init() {
+  try { applyTheme(); } catch(e) { console.warn('[LGO] テーマの適用に失敗:', e); }   // テーマカラー・透け感（設定の表示もそろえる）
   initStyleUI();
   setImgQuality(getImgQuality());
   setPollinModel(getPollinModel());

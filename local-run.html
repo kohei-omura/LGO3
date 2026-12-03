@@ -25,7 +25,14 @@
   .bar i { display: block; height: 100%; width: 0; background: var(--violet); }
   .lead { font-size: .78rem; color: var(--muted); margin: 18px 0; }
   button { padding: 11px 18px; border-radius: 12px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: .85rem; }
+  /* アプリのテーマカラー（lg_theme_vars）に合わせる */
+  body { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--violet-rgb, 167,139,250),.22), transparent 60%), radial-gradient(90% 60% at 50% 100%, rgba(var(--rose-rgb, 244,154,173),.14), transparent 70%), var(--ink); min-height: 100vh; }
+  h1 { color: var(--gold); text-shadow: 0 0 18px rgba(var(--gold-rgb, 232,201,106),.5); }
+  .bar i { background: linear-gradient(90deg, var(--violet), var(--gold)); }
 </style>
+<script>
+(function(){ try { var v = JSON.parse(localStorage.getItem('lg_theme_vars') || 'null'); if(v) { var st = document.documentElement.style; ['--gold','--rose','--violet','--ink','--gold-rgb','--rose-rgb','--violet-rgb','--ink-rgb'].forEach(function(k){ if(v[k]) st.setProperty(k, v[k]); }); } } catch(e) {} })();
+</script>
 </head>
 <body>
 <div class="wrap">

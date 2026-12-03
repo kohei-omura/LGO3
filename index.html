@@ -112,7 +112,7 @@
   .image-header-label { font-family: 'Cinzel Decorative', serif; font-size: .6rem; letter-spacing: .2em; color: var(--gold); }
   .image-theme-badge { font-size: .68rem; background: rgba(232,201,106,.12); border: 1px solid rgba(232,201,106,.25); color: var(--gold); padding: 2px 10px; border-radius: 20px; }
   .image-wrap { position: relative; width: 100%; min-height: 400px; background: linear-gradient(180deg, rgba(30,20,50,.8) 0%, rgba(10,8,25,.9) 100%); display: flex; align-items: center; justify-content: center; }
-  .main-image { width: 100%; max-height: 78vh; object-fit: contain; background: var(--deep); display: block; opacity: 0; transition: opacity .8s ease; }
+  .main-image { width: 100%; max-height: 78vh; object-fit: contain; background: transparent; display: block; opacity: 0; transition: opacity .8s ease; }
   .main-image.loaded { opacity: 1; }
   .loading-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(13,11,26,.85); transition: opacity .5s ease; }
   .loading-overlay.hidden { opacity: 0; pointer-events: none; }
@@ -139,15 +139,15 @@
   .btn-share { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(232,201,106,.14)); border: 1px solid rgba(167,139,250,.4); color: var(--gold); }
   .btn-share:hover { background: linear-gradient(135deg, rgba(167,139,250,.3), rgba(232,201,106,.22)); }
   .btn-share:disabled { opacity:.5; cursor:default; }
-  .btn-var { width:100%; margin-top:8px; background: linear-gradient(135deg, rgba(167,139,250,.18), rgba(232,201,106,.12)); border:1px solid rgba(167,139,250,.4); color: var(--gold); font-weight:700; }
+  .btn-var { width: calc(100% - 40px); margin: 0 20px 20px; padding: 13px 8px; background: linear-gradient(135deg, rgba(167,139,250,.18), rgba(232,201,106,.12)); border:1px solid rgba(167,139,250,.4); color: var(--gold); font-weight:700; }
   .btn-var:disabled { opacity:.5; cursor:default; }
-  .var-strip { display:flex; gap:8px; overflow-x:auto; margin-top:10px; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
+  .var-strip { display:flex; gap:8px; overflow-x:auto; margin: -8px 20px 20px; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
   .var-strip:empty { display:none; }
   .var-thumb { position:relative; flex:0 0 auto; width:96px; height:144px; border-radius:12px; overflow:hidden; border:1px solid rgba(232,201,106,.3); cursor:pointer; background:rgba(255,255,255,.04); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.8rem; }
   .var-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
   .var-pick { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); color:#fff; font-size:.58rem; text-align:center; padding:3px 0; letter-spacing:.03em; }
   .var-fail { color: var(--muted); }
-  .quality-badge { margin: 10px 20px 0; padding: 8px 12px; border-radius: 10px; font-size: .72rem; line-height: 1.5; text-align: center; border: 1px solid var(--border); }
+  .quality-badge { margin: 12px 20px 14px; padding: 8px 12px; border-radius: 10px; font-size: .72rem; line-height: 1.5; text-align: center; border: 1px solid var(--border); }
   .quality-badge.native { color: var(--gold); border-color: rgba(232,201,106,.45); background: rgba(232,201,106,.08); }
   .quality-badge.free { color: var(--muted); background: rgba(255,255,255,.03); }
   .quality-badge b { color: inherit; }
@@ -160,7 +160,9 @@
   .div-item-label { font-size: .58rem; color: var(--muted); margin-bottom: 4px; letter-spacing: .06em; }
   .div-item-value { font-size: .82rem; font-weight: 700; }
   .div-item-sub { font-size: .62rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-  .palette-row { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .palette-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); align-items: center; }
+  .palette-row .palette-label { flex-basis: 100%; letter-spacing: .1em; }
+  .palette-chip { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
   .palette-label { font-size: .62rem; color: var(--muted); }
   .palette-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); box-shadow: 0 0 8px rgba(0,0,0,.4); }
   .palette-color-name { font-size: .65rem; color: rgba(255,255,255,.5); }
@@ -252,6 +254,23 @@
   .no-history { text-align: center; padding: 30px; color: var(--muted); font-size: .78rem; }
   .gen-status { font-size: .72rem; color: var(--gold); text-align: center; padding: 6px 12px; background: rgba(232,201,106,.08); border-radius: 8px; margin: 0 20px 12px; display: none; }
   .gen-status.show { display: block; }
+  /* ── 仕上げ（見た目の統一） ── */
+  body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+  .image-card { box-shadow: 0 24px 60px -28px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.05); }
+  .fortune-bar, .div-card { box-shadow: 0 12px 32px -20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04); }
+  .header-date { font-variant-numeric: tabular-nums; }
+  /* キーボード操作の時だけ、押せる場所に枠を出す */
+  :where(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 10px; }
+  /* 指で触れる端末ではホバーの色変化を出さない（押したあとに色が残るのを防ぐ） */
+  @media (hover: none) {
+    .btn-regen:hover { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(244,154,173,.2)); }
+    .btn-dl:hover { background: linear-gradient(135deg, rgba(232,201,106,.2), rgba(110,231,183,.15)); }
+    .btn-share:hover { background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(232,201,106,.14)); }
+  }
+  /* 動きを減らす設定の時は、アニメーションを止める */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -427,7 +446,7 @@
       <button class="quality-btn pmodel-btn" data-m="seedream" onclick="setPollinModel('seedream')">🌊 Seedream<small>高品質</small></button>
       <button class="quality-btn pmodel-btn" data-m="flux" onclick="setPollinModel('flux')">⚡ Flux<small>標準・安定</small></button>
     </div>
-    <div class="settings-note" style="margin-top:4px">モデル説明：🍌 Nano Banana 2＝最高品質（Gemini 3.1）／🌊 Seedream＝高品質／⚡ Flux＝高品質標準・安定（既定）</div>
+    <div class="settings-hint" style="margin-top:4px">モデル説明：🍌 Nano Banana 2＝最高品質（Gemini 3.1）／🌊 Seedream＝高品質／⚡ Flux＝高品質標準・安定（既定）</div>
     <input class="settings-input" id="pollinKeyInput" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="sk_... （Pollinations APIキー）" value="" style="margin-top:8px">
     <div class="settings-hint" style="margin-bottom:14px">
       📌 <a href="https://enter.pollinations.ai" target="_blank">enter.pollinations.ai</a> の「API」→「Add Key」で<strong>APIキー(sk_)</strong>を発行→入力すると、Nano Banana 2 / Seedream など<strong style="color:var(--gold)">本物の高性能モデルがネイティブ高解像度・PNG（約2〜5MB）の最高品質</strong>で生成されます。<br>
@@ -1242,12 +1261,12 @@ function updateUI(div) {
       <div class="div-item-sub">金四局 紫微星:午宮</div></div>
     <div class="div-item" style="grid-column:1/-1">
       <div class="div-item-label">🔢 数秘術 ── 個人数 × 今日の数 リーディング</div>
-      <div style="display:flex;align-items:center;gap:8px;margin:6px 0 4px">
-        <span style="font-size:.75rem;padding:2px 8px;border-radius:12px;background:rgba(110,231,183,.15);border:1px solid rgba(110,231,183,.3);color:#6EE7B7">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 4px">
+        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(110,231,183,.15);border:1px solid rgba(110,231,183,.3);color:#6EE7B7">
           ${numerology.lifePathSymbol} 個人数&nbsp;<strong>${numerology.lifePathNum}</strong>&nbsp;${numerology.lifePathLabel}
         </span>
-        <span style="color:var(--muted);font-size:.8rem">⟷</span>
-        <span style="font-size:.75rem;padding:2px 8px;border-radius:12px;background:rgba(232,201,106,.15);border:1px solid rgba(232,201,106,.3);color:${numerology.universalColor}">
+        <span style="color:var(--muted);font-size:.72rem">⟷</span>
+        <span style="white-space:nowrap;font-size:.68rem;padding:3px 8px;border-radius:12px;background:rgba(232,201,106,.15);border:1px solid rgba(232,201,106,.3);color:${numerology.universalColor}">
           ${numerology.universalSymbol} 今日の数&nbsp;<strong>${numerology.universalNum}</strong>&nbsp;${numerology.universalLabel}${numerology.isMaster ? '&nbsp;✨' : ''}
         </span>
       </div>
@@ -1266,12 +1285,14 @@ function updateUI(div) {
   const paletteRow = document.getElementById('paletteRow');
   paletteRow.innerHTML = `<span class="palette-label">ラッキーカラー</span>`;
   luckyColors.forEach(c => {
+    const chip = document.createElement('span');      // 色と名前をひとまとまりにして、名前が1文字ずつ折り返さないようにする
+    chip.className = 'palette-chip';
     const sw = document.createElement('div');
     sw.className = 'palette-swatch'; sw.style.background = c.hex; sw.title = c.name;
-    paletteRow.appendChild(sw);
     const lb = document.createElement('span');
     lb.className = 'palette-color-name'; lb.textContent = c.name;
-    paletteRow.appendChild(lb);
+    chip.appendChild(sw); chip.appendChild(lb);
+    paletteRow.appendChild(chip);
   });
 
   const tags = [

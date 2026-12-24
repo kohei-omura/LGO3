@@ -1,5 +1,5 @@
 // アプリ本体の自動テスト（Playwright）。リポジトリの直下で: npx http-server -p 8123 -c-1 . を動かしてから
-//   node tools/tests/app.mjs [page|sr|view|full]   （引数なし = 全部）
+//   node tools/tests/app.mjs [page|fortune|sr|resume|view|full]   （引数なし = 全部）
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url.startsWith('file:') ? '/' : import.meta.url)('playwright');
 const URL_ = process.env.APP_URL || 'http://127.0.0.1:8123/index.html', OUT = process.env.OUT || '/tmp';
@@ -82,6 +82,55 @@ const T = {
     ok('履歴の画像も全画面に・Escは手前だけ閉じる', h.open && !(await z()).open && await p.evaluate(() => document.getElementById('histModal').classList.contains('open')));
     ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
   },
+  // 占いと運気カレンダー
+  async fortune() {
+    const p = await open({ timezoneId: 'Asia/Tokyo' });
+    const r = await p.evaluate(() => { const D = (y, m, d, h = 12) => new Date(y, m - 1, d, h); return {
+      m: [[2024, 2, 10], [2025, 2, 10], [2026, 2, 10], [2027, 2, 10]].map(a => getMonthBoard(D(...a))), leap: [D(2031, 12, 19), D(2031, 12, 20), D(2032, 1, 19)].map(d => getDayKyusei(d).name),
+      birth: [BIRTH_KYUSEI, BIRTH_MONTH_KYUSEI, BIRTH_ELEM.stem, BIRTH_TENCHUSATSU, BIRTH_ASC.name].join(), moon: getMoonSign(new Date(Date.UTC(2026, 11, 24, 1, 28))).lon,
+      lucky: new Set(Array.from({ length: 30 }, (_, i) => getLuckyColor(D(2027, 1, i + 1)).colors[0].hex)).size, why: Array.from({ length: 10 }, (_, i) => getLuckyColor(D(2027, 1, i + 1)).why).every(w => w && !/undefined/.test(w)) }; });
+    ok('月盤: 2024年2月=五黄・2025年2月=二黒・2026年2月=八白・2027年2月=五黄', r.m.join() === '五黄土星,二黒土星,八白土星,五黄土星', r.m.join());
+    ok('日盤の閏: 甲午から陽遁七赤 → 30日後の甲子で一白', r.leap[1] === '七赤金星' && r.leap[2] === '一白水星', r.leap.join());
+    ok('生まれの星は変わっていない', r.birth === '七赤金星,六白金星,乙,戌・亥,牡牛座', r.birth);
+    ok('月の位置: 2026-12-24 10:28 の満月で太陽の正反対（92.2°前後）', Math.abs(r.moon - 92.2) < .25, r.moon + '°');
+    ok('ラッキーカラーは日によって変わる・理由が付く', r.lucky >= 4 && r.why, `30日で${r.lucky}色`);
+    ok('タロット22枚すべてに日本語のひとことがある', await p.evaluate(() => TAROT.length === 22 && TAROT.every(t => TAROT_JA[t.n]) && !/girl/.test(document.getElementById('divGrid').textContent)));
+    await p.locator('#calCard').scrollIntoViewIfNeeded(); await p.waitForSelector('.cal-day');
+    const c = await p.evaluate(() => { const n = currentDiv.now, y = n.getFullYear(), m = n.getMonth(), t0 = performance.now(); _calMemo.clear(); const f = monthFortune(y, m), ms = performance.now() - t0;
+      const all = f.days.map(x => { const d = new Date(y, m, x.d, 12); return calcScore(getRokuyo(d), getMoonPhase(ASTRO.moonAge(d)), getDayPillar(d), d); });
+      return { ms: Math.round(ms), same: f.days.every((x, i) => x.score === all[i]), topOk: f.top[0].score === Math.max(...all) && f.top.every((t, i) => !i || t.score <= f.top[i - 1].score), cells: document.querySelectorAll('.cal-day').length === f.days.length, now: document.querySelector('.cal-day.now b').textContent == n.getDate(), txt: [hoursText([6, 8, 14]), hoursText(CAL_HOURS), hoursText([22])].join('/') }; });
+    ok('点数は今日の運気と同じ計算・上位5日が点数順', c.same && c.topOk && c.cells && c.now, `1か月分 ${c.ms}ms`);
+    ok('時間のまとめ方', c.txt === '5〜9時・13〜15時/一日を通して同じ/21〜23時', c.txt);
+    for (let i = 0; i < 3; i++) await p.locator('.cal-nav button').last().click();
+    await p.locator('.cal-row').first().click(); const mv = await p.evaluate(() => ({ t: document.getElementById('calTitle').textContent, on: document.querySelectorAll('.cal-day.on').length, det: document.querySelector('.cal-detail').textContent }));
+    ok('月を送る・順位を押すとその日の詳しい内容', mv.on === 1 && /今月1位/.test(mv.det) && !/undefined|NaN/.test(mv.det), mv.t);
+    for (const w of [320, 375]) { await p.setViewportSize({ width: w, height: 800 }); ok(`カレンダーが幅${w}に収まる`, await p.evaluate(() => { const c = document.getElementById('calCard').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#calCard *')].every(e => e.getBoundingClientRect().right <= c.right + 1); })); }
+    ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
+  },
+  // AI仕上げの途中で終わった時
+  //   再読み込みでは「画面を離れた」と記録されてしまうので、印は次のページが動き出す前に書き込む（本物の強制終了は何も記録できない）
+  async resume() {
+    const p = await open(); await p.addInitScript(() => { const v = localStorage.getItem('t_mark'); if (v) { localStorage.removeItem('t_mark'); localStorage.setItem('lg_sr_run', v); } });
+    const seed = m => p.evaluate(async m => { localStorage.setItem('lg_sr_engine', '2x'); localStorage.setItem('lg_aisr', '1'); await loadHistory();
+      const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#c86'; x.fillRect(0, 0, 64, 96); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+      const id = saveToHistory(Object.assign(buildPrompt(currentDiv), { style: 'real', prompt: '' }), c.toDataURL(), null, b); await new Promise(r => setTimeout(r, 500)); localStorage.setItem('t_mark', JSON.stringify({ id, ...m })); return id; }, m);
+    const state = () => p.evaluate(() => ({ on: getAiSrEnabled(), mark: localStorage.getItem(SR_RUN_KEY) }));
+    const boot = async () => { await p.reload(); await p.waitForFunction(() => currentDiv); };
+    const id = await seed({ n: 0, hidden: true }); await boot();
+    ok('離れている間に終わっただけなら、AI超解像はONのまま', (await state()).on);
+    await p.waitForFunction(id => { const h = histFind(id); return h && h.full && h.full.size > 20000 && !_srAbort; }, id, { timeout: 150000 }); await p.waitForTimeout(800);
+    const r = await p.evaluate(async id => { const h = histFind(id), b = await createImageBitmap(h.full), m = document.getElementById('mainImg'); await m.decode(); return [b.height, m.naturalHeight]; }, id);
+    ok('開き直すと続きから仕上がり、履歴も表示も 3072 に', r[0] === 3072 && r[1] === 3072 && !(await state()).mark, r.join());
+    await p.route('**/compact2x/**', r => r.abort());
+    await seed({ n: 0, hidden: false }); await boot(); ok('強制終了1回目はONのまま続きをやり直す', (await state()).on && await p.evaluate(() => !!_srResume && _srResume.n === 1));
+    await p.waitForTimeout(3000); await seed({ n: 1, hidden: false }); await boot(); ok('続けて2回目はOFFにする', !(await state()).on);
+    await p.evaluate(() => { localStorage.removeItem('lg_sr_engine'); }); await boot(); ok('仕組みを新しくした時、OFFになっていたらONに戻す（一度だけ）', (await state()).on);
+    await p.evaluate(() => setAiSrEnabled(false)); await boot(); ok('そのあと自分でOFFにしたら、OFFのまま', !(await state()).on);
+    // 端末内生成: 離れている間に終わったら数えない
+    await p.evaluate(() => { lsSet('lg_local_appver', LOCAL_GEN.version); localStorage.setItem('lg_local_run', JSON.stringify({ t: Date.now(), phase: 'face', hidden: true })); }); await boot();
+    ok('端末内生成も、離れている間の中断では設定を変えない', await p.evaluate(() => getLocalFace() && !localCrashCount() && !lsGet(LOCAL_RETRY_KEY)));
+    ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
+  },
   // 本番と同じ大きさ（1024×1536 → 2048×3072）を、ブラウザの切り分け・合成・仕上げ・符号化まで通す。
   //   PC の CPU 描画では AI の計算が終わらないので、計算だけ「最近傍で2倍」に置き換える（AI の計算は元モデルとの一致を別に確認）
   async full() {
@@ -100,5 +149,5 @@ const T = {
     ok('本番の大きさで、全画素が正しい場所に並ぶ・進み具合が逆戻りしない', r.w === 2048 && r.h === 3072 && !r.bad && r.mono && r.kb > 100 && !p.errs.length, JSON.stringify(r));
   },
 };
-for (const k of only ? [only] : ['page', 'sr', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
+for (const k of only ? [only] : ['page', 'fortune', 'sr', 'resume', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
 await b.close(); process.exit(bad ? 1 : 0);

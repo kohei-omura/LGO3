@@ -435,6 +435,30 @@
   .zoom-bar button, .zoom-close { pointer-events: auto; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.28); background: rgba(var(--ink-rgb),.72); color: #fff; font: 700 .78rem/1 'Noto Sans JP', sans-serif; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
   .zoom-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; padding: 0; font-size: 1.1rem; }
   .zoom-info { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 18px; font-size: .72rem; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 4px #000; }
+
+  /* ── 運気カレンダー ── */
+  .cal-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -4px 0 10px; }
+  .cal-nav button { min-width: 44px; height: 44px; border-radius: 22px; border: none; background: none; color: var(--gold); font-size: 1.1rem; cursor: pointer; }
+  .cal-nav #calTitle { min-width: 8.5em; text-align: center; font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; background: none; color: var(--text); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-dow { text-align: center; font-size: .62rem; color: rgba(255,255,255,.62); padding-bottom: 2px; }
+  .cal-dow.sun { color: #ff9db0; } .cal-dow.sat { color: #9cc4ff; }
+  .cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,.1); color: #fff; cursor: pointer; font: inherit; padding: 0;
+    background: linear-gradient(160deg, rgba(var(--gold-rgb),var(--k)), rgba(var(--rose-rgb),calc(var(--k) * .55))); }
+  .cal-day b { font-size: .62rem; font-weight: 400; opacity: .85; } .cal-day i { font-style: normal; font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cal-day.now { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); }
+  .cal-day.on { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+  .cal-day em { position: absolute; top: -5px; right: -3px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--gold); color: #1b1030; font: 800 .6rem/17px 'Noto Sans JP', sans-serif; text-align: center; }
+  .cal-detail { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); font-size: .74rem; line-height: 1.9; }
+  .cal-detail-head { display: flex; align-items: baseline; gap: 10px; font-size: .9rem; }
+  .cal-score { color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; } .cal-rank { font-size: .66rem; color: #1b1030; background: var(--gold); border-radius: 9px; padding: 0 8px; line-height: 1.7; font-weight: 700; }
+  .cal-lucky { white-space: nowrap; } .cal-lucky s { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.4); text-decoration: none; }
+  .cal-top-title { margin: 14px 0 6px; font-size: .74rem; font-weight: 700; color: var(--gold); }
+  .cal-row { display: grid; grid-template-columns: 24px auto 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; border: none; border-top: 1px solid rgba(255,255,255,.09); background: none; color: var(--text); font: inherit; font-size: .78rem; text-align: left; cursor: pointer; }
+  .cal-row .n { width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--gold-rgb),.2); color: var(--gold); text-align: center; line-height: 22px; font-weight: 800; font-size: .7rem; }
+  .cal-row .t { font-size: .68rem; color: rgba(255,255,255,.7); } .cal-row .s { font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .cal-row.past { opacity: .68; }
+  .cal-note { margin-top: 8px; font-size: .62rem; color: rgba(255,255,255,.62); }
   /* 動きを減らす設定の時は、アニメーションを止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -518,6 +542,12 @@
     <div class="div-title">✦ 今日の鑑定詳細 ✦</div>
     <div class="div-grid" id="divGrid"><div class="div-item"><div class="div-item-label">読み込み中…</div></div></div>
     <div class="palette-row" id="paletteRow"><span class="palette-label">ラッキーカラー</span></div>
+  </div>
+
+  <div class="div-card" id="calCard">
+    <div class="div-title">✦ 運気カレンダー ✦</div>
+    <div class="cal-nav"><button type="button" onclick="moveCalendar(-1)" aria-label="前の月">‹</button><button type="button" id="calTitle" onclick="moveCalendar(0)" title="今月に戻る">—</button><button type="button" onclick="moveCalendar(1)" aria-label="次の月">›</button></div>
+    <div id="calBody" style="min-height:380px"></div>
   </div>
 
   <div class="tab-row">
@@ -1294,6 +1324,8 @@ function dayHash(date, salt) {
   return h >>> 0;
 }
 
+// 画面に出すひとこと（eng は画像の指示文用）
+const TAROT_JA = {'愚者':'自由な一歩。思い切って新しいことへ','魔術師':'ひらめきを形に。始めるのに良い日','女教皇':'静かな直感。答えは心の中に','女帝':'豊かさと愛情。人にも自分にも優しく','皇帝':'意志と責任。どっしり構えて決める','法王':'信頼と助言。頼れる人の話を聞く','恋人':'心が動く選択。好きなほうへ','戦車':'勢いに乗る。迷わず前へ','力':'やさしい強さ。焦らず粘る','隠者':'ひとりの時間。深く考えて見つける','運命の輪':'流れが変わる。来たチャンスに乗る','正義':'公平な判断。約束を大切に','吊された男':'見方を変える。待つことで気づく','死神':'終わりと始まり。手放して生まれ変わる','節制':'ほどよいバランス。混ぜて整える','悪魔':'執着に気づく日。鎖は自分で外せる','塔':'思わぬ変化。崩れた先に本物が残る','星':'希望の光。願いを言葉にする','月':'揺れる気持ち。急いで決めず様子を見る','太陽':'明るい成功。素直に喜ぶ','審判':'復活と決断。もう一度挑戦','世界':'完成と達成。ここまでを祝う'};
 function getTarot(now) {
   return TAROT[dayHash(now, 'tarot:1993-04-14') % TAROT.length];
 }
@@ -1558,7 +1590,7 @@ function updateUI(div) {
       <div class="div-item-sub">月命:${BIRTH_MONTH_KYUSEI}<br>${kyuseiInfo?'年:'+kyuseiInfo.yearBoard+' 月:'+kyuseiInfo.monthBoard+' 日:'+kyuseiInfo.dayKyusei:''}</div></div>
     <div class="div-item"><div class="div-item-label">🃏 タロット</div>
       <div class="div-item-value" style="color:var(--rose)">${tarot.n}</div>
-      <div class="div-item-sub">${tarot.eng.split(',')[0]}</div></div>
+      <div class="div-item-sub">${TAROT_JA[tarot.n] || ''}</div></div>
     <div class="div-item"><div class="div-item-label">⚡ 四柱推命</div>
       <div class="div-item-value" style="font-size:.76rem">${yearPillar.pillar} ${monthPillar.pillar} ${pillar.pillar}</div>
       <div class="div-item-sub">年柱・月柱・日柱 通変:${tsuhenDay}</div></div>
@@ -1940,6 +1972,8 @@ const HIST_PAGE        = 30;  // 「もっと見る」1回あたりの件数
 //   旧版はサムネ(768px)しか残さなかったため、アプリを開き直すと
 //   「保存」が低解像度のサムネになっていた。
 function saveToHistory(promptData, imageData, extraInfo, fullBlob) {
+  imageData = String(imageData || '').replace(/([?&])key=[^&]*/g, '$1');   // 元 URL を残す時、API キーは含めない
+  if(!saveToHistory.asked && navigator.storage && navigator.storage.persist) { saveToHistory.asked = true; navigator.storage.persist().catch(() => {}); }   // Safari の自動削除を受けにくくする
   const now = currentDiv ? currentDiv.now : new Date();
   const record = {
     id:      newHistoryId(),
@@ -2557,7 +2591,7 @@ const SR_SHARPEN = { real: .15, anime: .08 };
 
 function getAiSrEnabled() { try { return localStorage.getItem('lg_aisr') !== '0'; } catch(e) { return true; } }
 function setAiSrEnabled(on) {
-  try { localStorage.setItem('lg_aisr', on ? '1' : '0'); } catch(e){}
+  try { localStorage.setItem('lg_aisr', on ? '1' : '0'); localStorage.removeItem('lg_aisr_auto'); } catch(e){}
   const b = document.getElementById('aiSrBtn');
   if(b) { b.classList.toggle('active', on); b.textContent = on ? '🧠 AI超解像（端末内）：ON' : '🧠 AI超解像（端末内）：OFF'; }
 }
@@ -3041,7 +3075,9 @@ function finishWithImage(src, winner, promptData, token) {
     if(token !== GEN_TOKEN) return;
     if(!blob) { show(src, thumb, winner, null); return; }
     show(URL.createObjectURL(blob), thumb, winner, blob);
-    if(plan) runAiEnhance(off, plan, { token, histId, encode, quality, before: blob });
+    if(plan) await runAiEnhance(off, plan, { token, histId, encode, quality, before: blob });
+    // 受信した画像の URL は、仕上げまで終われば使わない（表示中・選択中のものは残す）
+    if(src.startsWith('blob:') && src !== _mainObjUrl && src !== lastKeyedObjUrl && !_varItems.some(x => x && x.url === src)) { try { URL.revokeObjectURL(src); } catch(e) {} }
   };
   off.onerror = () => {
     if(token !== GEN_TOKEN) return;
@@ -3087,13 +3123,13 @@ async function pasteFaceDetail(cv, off) {
 
 // 表示済みの画像を AI 超解像し、完了したら表示・保存データ・履歴を差し替える
 async function runAiEnhance(off, plan, ctx) {
-  const info = _lastImgInfo;
+  const info = ctx.info || _lastImgInfo;
   info.srState = 'running'; info.progress = 0; info.sr = plan.model.label;
   _renderQualityBadge();
   const ac = new AbortController(); _srAbort = ac;
   const to = setTimeout(() => ac.abort(), AI_SR_TIMEOUT_MS);
   document.body.classList.add('sr-busy');          // 背景の動きを止めて、AI超解像に GPU を回す
-  lsSet(SR_RUN_KEY, String(Date.now()));
+  lsSet(SR_RUN_KEY, JSON.stringify({ id: ctx.histId || null, n: ctx.n || 0, hidden: document.hidden }));
   let lastPaint = 0;
   const swapIn = async (cv) => {
     const blob = await ctx.encode(cv);
@@ -3134,6 +3170,28 @@ async function runAiEnhance(off, plan, ctx) {
     _heavyEndAt = Date.now();
     if(ctx.token === GEN_TOKEN) _renderQualityBadge();
   }
+}
+
+// 前回とちゅうで終わった AI の仕上げを、履歴に残っている仕上げ前の画像から続ける
+let _srResume = null;        // { id: 履歴のID, n: 続けて強制終了した回数 }
+async function resumeAiEnhance() {
+  const r = _srResume; _srResume = null;
+  const rec = r && histFind(r.id);
+  if(!rec || !rec.full || isGenerating || _srAbort) return false;
+  const off = new Image(), u = URL.createObjectURL(rec.full);
+  try {
+    off.src = u; await off.decode();
+    const q = getImgQuality(), plan = planAiSR(rec.style, off.naturalWidth, off.naturalHeight, q);
+    if(!plan || isGenerating) return false;
+    // いま表示している画像なら画面も差し替える。違うなら履歴だけ直す
+    const top = (_histCache || []).find(h => h.mode === 'oracle'), shown = document.getElementById('mainImg').classList.contains('loaded') && top === rec;
+    showToast('前回とちゅうだったAIの仕上げを続けています…');
+    const info = { quality: q, w: off.naturalWidth, h: off.naturalHeight };
+    await runAiEnhance(off, plan, { info, n: r.n, histId: rec.id, quality: q, before: rec.full, token: shown ? GEN_TOKEN : -1, encode: cv => canvasToBlob(cv, rec.full.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.95) });
+    if(info.srState === 'done') showToast('AIの仕上げが終わりました');
+    return info.srState === 'done';
+  } catch(e) { console.warn('[LGO] AIの仕上げの再開に失敗:', e); return false; }
+  finally { URL.revokeObjectURL(u); }
 }
 
 // ── Hordeジョブのポーリング（初回・再開の両方で再利用）──
@@ -3900,7 +3958,11 @@ function localCrashPaused() { return localCrashCount() >= 2; }
 //   前の処理が使ったメモリは返るまでに時間差があるため、続けて生成する時は少し待ってから始める
 let _localRunCount = 0, _heavyEndAt = 0;
 const LOCAL_REPEAT_WAIT_MS = 8000;
-function localRunMark(phase, safe) { lsSet(LOCAL_RUN_KEY, JSON.stringify({ t: Date.now(), phase, safe: !!(safe.tier || safe.size), repeat: _localRunCount > 1 })); }
+function localRunMark(phase, safe) { lsSet(LOCAL_RUN_KEY, JSON.stringify({ t: Date.now(), phase, safe: !!(safe.tier || safe.size), repeat: _localRunCount > 1, hidden: document.hidden })); }
+// 実行中の印に「いま画面を離れているか」を書き足す（離れている間に終わったものを強制終了と区別する）
+document.addEventListener('visibilitychange', () => {
+  for(const k of [LOCAL_RUN_KEY, SR_RUN_KEY]) { const v = lsGet(k); if(!v) continue; try { const m = JSON.parse(v); if(m && typeof m === 'object') { m.hidden = document.hidden; lsSet(k, JSON.stringify(m)); } } catch(e) {} }
+});
 function localRunClear(ok) { lsSet(LOCAL_RUN_KEY, null); if(ok) { lsSet(LOCAL_CRASH_KEY, null); lsSet(LOCAL_RETRY_KEY, null); } }
 // 1回目の強制終了は同じ設定でもう一度試す（実機 17a: 開いた直後の1回目だけ落ち、落ちて読み込み直したあとの2回は成功）
 const LOCAL_RETRY_KEY = 'lg_local_retry';
@@ -4026,7 +4088,10 @@ function checkLocalCrash() {
   if(raw) {
     lsSet(LOCAL_RUN_KEY, null);
     let r = {}; try { r = JSON.parse(raw) || {}; } catch(e){}
-    if(Date.now() - (r.t || 0) < 3 * 3600e3 && /^face/.test(r.phase || '')) {
+    if(r.hidden) {
+      // アプリを離れている間に終わった（iPhone が裏の画面を片付けた等）→ 強制終了には数えない
+      showToast('前回の端末内生成は、アプリを離れている間に中断されました。もう一度生成してください');
+    } else if(Date.now() - (r.t || 0) < 3 * 3600e3 && /^face/.test(r.phase || '')) {
       // 顔の描き直し中に落ちた → 全体の生成は通っているので、描き直しだけ切る（軽い設定には落とさない）
       setLocalFace(false);
       console.warn('[LGO] 顔の描き直し中に強制終了を検知:', r);
@@ -4051,9 +4116,19 @@ function checkLocalCrash() {
         : `前回、端末内生成が「${at}」で強制終了しました。次回は軽い設定で試します`);
     }
   }
-  if(lsGet(SR_RUN_KEY)) {            // AI超解像中に落ちた → AI超解像を切る
+  // AI超解像の途中で終わっていた → 続きから仕上げる（resumeAiEnhance）。
+  //   アプリを離れている間に終わったものは強制終了に数えない（旧版は区別せず、閉じただけで AI超解像が OFF のまま戻らなかった）
+  const srRaw = lsGet(SR_RUN_KEY);
+  if(srRaw) {
     lsSet(SR_RUN_KEY, null);
-    if(getAiSrEnabled()) { setAiSrEnabled(false); showToast('前回、AI超解像中に強制終了したため AI超解像をOFFにしました'); }
+    let m = {}; try { m = JSON.parse(srRaw) || {}; } catch(e) {}
+    if(m.hidden || !m.n) _srResume = m.id ? { id: m.id, n: m.hidden ? (m.n || 0) : 1 } : null;
+    else if(getAiSrEnabled()) { setAiSrEnabled(false); lsSet('lg_aisr_auto', '1'); showToast('AI超解像中に2回続けて強制終了したため、AI超解像をOFFにしました（設定で戻せます）'); }
+  }
+  // 仕組みを新しくした時に一度だけ: 旧版の自動OFF（上の理由）で切れたままの人がいるので ON に戻す
+  if(lsGet('lg_sr_engine') !== '2x') {
+    lsSet('lg_sr_engine', '2x');
+    if(!getAiSrEnabled()) { setAiSrEnabled(true); showToast('AI超解像を新しくしたため、ONに戻しました（設定でOFFにできます）'); }
   }
 }
 // ── 診断用: アプリを開いた状態でのメモリの余裕を測る（index.html?memtest=1・diag-gen.html から開く） ──
@@ -4147,6 +4222,56 @@ async function localRemove() {
   await LOCAL_GEN.remove('M'); await LOCAL_GEN.remove('S');
   showToast('🗑 モデルを削除しました');
   refreshLocalStatus();
+}
+
+// ════════════════════════════════════════
+//  運気カレンダー（月ごとの運気・上位5日・おすすめの時間）
+//    点数は「今日の運気」とまったく同じ計算（calcScore）。日の点数は正午のもの、時間は 5時〜23時の2時間ごと
+// ════════════════════════════════════════
+const CAL_HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22];       // 各刻のまん中の時刻（卯〜亥）。表示は前後1時間
+const _calMemo = new Map();
+let _calOffset = 0, _calPick = null;
+function dayFortune(y, m, d) {
+  const key = `${y}-${m}-${d}`; if(_calMemo.has(key)) return _calMemo.get(key);
+  const at = h => new Date(y, m, d, h), noon = at(12), rokuyo = getRokuyo(noon), moon = getMoonPhase(ASTRO.moonAge(noon)), pillar = getDayPillar(noon);
+  const hours = CAL_HOURS.map(h => ({ h, s: calcScore(rokuyo, moon, pillar, at(h)) })), best = Math.max(...hours.map(x => x.s));
+  const r = { y, m, d, dow: noon.getDay(), score: calcScore(rokuyo, moon, pillar, noon), rokuyo, moon, pillar: pillar.pillar, kyusei: getDayKyusei(noon).name, best, hours: hours.filter(x => x.s === best).map(x => x.h), lucky: getLuckyColor(noon).colors[0] };
+  _calMemo.set(key, r); return r;
+}
+function monthFortune(y, m) {
+  const n = new Date(y, m + 1, 0).getDate(), days = Array.from({ length: n }, (_, i) => dayFortune(y, m, i + 1));
+  // 同点は「その日のいちばん良い時間の点数」→ 早い日の順
+  return { days, top: [...days].sort((a, b) => b.score - a.score || b.best - a.best || a.d - b.d).slice(0, 5) };
+}
+// 続いた時間はまとめる: [6,8,14] → 「5〜9時・13〜15時」
+function hoursText(hs) {
+  const out = []; for(const h of hs) { const l = out[out.length - 1]; if(l && l[1] === h - 1) l[1] = h + 1; else out.push([h - 1, h + 1]); }
+  return out.length === 1 && out[0][0] === 5 && out[0][1] === 23 ? '一日を通して同じ' : out.map(([a, b]) => `${a}〜${b}時`).join('・');
+}
+function renderCalendar() {
+  const box = document.getElementById('calBody'); if(!box || !currentDiv) return;
+  const now = currentDiv.now, first = new Date(now.getFullYear(), now.getMonth() + _calOffset, 1), y = first.getFullYear(), m = first.getMonth();
+  const { days, top } = monthFortune(y, m), isNow = d => _calOffset === 0 && d === now.getDate(), rank = new Map(top.map((t, i) => [t.d, i + 1]));
+  const lo = Math.min(...days.map(x => x.score)), hi = Math.max(...days.map(x => x.score));
+  if(_calPick == null || _calPick > days.length) _calPick = _calOffset === 0 ? now.getDate() : top[0].d;
+  document.getElementById('calTitle').textContent = `${y}年${m + 1}月`;
+  const p = days[_calPick - 1], W = '日月火水木金土';
+  box.innerHTML = `<div class="cal-grid" role="grid">${[...W].map((w, i) => `<span class="cal-dow${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</span>`).join('')}${'<span></span>'.repeat(first.getDay())}${days.map(x => {
+    const k = hi > lo ? (x.score - lo) / (hi - lo) : .5;
+    return `<button type="button" class="cal-day${isNow(x.d) ? ' now' : ''}${x.d === _calPick ? ' on' : ''}${rank.has(x.d) ? ' top' : ''}" style="--k:${(.05 + k * .5).toFixed(2)}" data-d="${x.d}" aria-label="${m + 1}月${x.d}日 運気${x.score}点 ${x.rokuyo}${rank.has(x.d) ? ` 今月${rank.get(x.d)}位` : ''}" aria-pressed="${x.d === _calPick}"><b>${x.d}</b><i>${x.score}</i>${rank.has(x.d) ? `<em>${rank.get(x.d)}</em>` : ''}</button>`; }).join('')}</div>
+    <div class="cal-detail" aria-live="polite"><div class="cal-detail-head"><strong>${m + 1}/${p.d}（${W[p.dow]}）</strong><span class="cal-score">${p.score}pt</span>${rank.has(p.d) ? `<span class="cal-rank">今月${rank.get(p.d)}位</span>` : ''}</div>
+      <div>${p.rokuyo}・${p.moon.icon}${p.moon.name}・日柱 ${p.pillar}・日盤 ${p.kyusei}</div>
+      <div>⏰ 良い時間 <strong>${hoursText(p.hours)}</strong>${p.hours.length < CAL_HOURS.length ? `（${p.best}pt）` : ''}　<span class="cal-lucky"><s style="background:${p.lucky.hex}"></s>${p.lucky.name}</span></div></div>
+    <div class="cal-top"><div class="cal-top-title">${_calOffset === 0 ? '今月' : `${m + 1}月`}の運気ベスト5</div>${top.map((t, i) => `<button type="button" class="cal-row${_calOffset === 0 && t.d < now.getDate() ? ' past' : ''}" data-d="${t.d}"><span class="n">${i + 1}</span><span>${m + 1}/${t.d}（${W[t.dow]}）</span><span class="t">${hoursText(t.hours)}</span><span class="s">${t.score}pt</span></button>`).join('')}<div class="cal-note">点数は正午のもの。時間帯によって数点変わります</div></div>`;
+}
+function moveCalendar(n) { _calOffset = n ? Math.max(-12, Math.min(12, _calOffset + n)) : 0; _calPick = null; renderCalendar(); }
+function initCalendar() {
+  const card = document.getElementById('calCard'); if(!card) return;
+  document.getElementById('calBody').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(b) { _calPick = +b.dataset.d; renderCalendar(); const f = document.querySelector(`#calBody .cal-day[data-d="${_calPick}"]`); if(f) f.focus({ preventScroll: true }); } });
+  // 画面に近づいた時に初めて計算する（起動を遅くしない）
+  const go = () => { card.dataset.ready = '1'; renderCalendar(); };
+  if(!window.IntersectionObserver) return go();
+  const io = new IntersectionObserver(es => { if(es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' }); io.observe(card);
 }
 
 // ════════════════════════════════════════
@@ -4292,6 +4417,7 @@ function refreshDivination() {
     currentDiv = computeToday();
     updateUI(currentDiv);
     currentPromptData = buildPrompt(currentDiv);
+    if(document.getElementById('calCard') && document.getElementById('calCard').dataset.ready) { _calOffset = 0; _calPick = null; renderCalendar(); }   // 日付が変わった時
     const pt = document.getElementById('promptText');
     // 生成中／生成済みの表示を上書きしないよう、待機中のみ更新する
     if(pt && !isGenerating) pt.textContent = currentPromptData.prompt;
@@ -4315,7 +4441,7 @@ function startTitleShine() {
   }, 100);
 }
 async function init() {
-  startTitleShine(); initZoom();
+  startTitleShine(); initZoom(); initCalendar();
   try { applyTheme(); } catch(e) { console.warn('[LGO] テーマの適用に失敗:', e); }   // テーマカラー・透け感（設定の表示もそろえる）
   initStyleUI();
   setImgQuality(getImgQuality());
@@ -4440,7 +4566,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', tryResumeOnReturn);
 window.addEventListener('focus', tryResumeOnReturn);
 
-document.addEventListener('DOMContentLoaded', () => { init().catch(e => console.error('init error:', e)); });
+document.addEventListener('DOMContentLoaded', () => { init().catch(e => console.error('init error:', e)).then(() => { if(_srResume) setTimeout(resumeAiEnhance, 1500); }); });
 
 // ════════════════════════════════════════
 //  PWA: Service Worker 登録

@@ -97,7 +97,7 @@ function loadScript(src) {
     lsSet(LOG, JSON.stringify(glog));
   };
   let lastPh = '';
-  const mark = ph => lsSet(RUN, JSON.stringify({ t: Date.now(), phase: ph, safe: !!q.safe, repeat: false }));
+  const mark = ph => lsSet(RUN, JSON.stringify({ t: Date.now(), phase: ph, safe: !!q.safe, repeat: false, hidden: document.hidden }));
   const t0 = Date.now();
   let stage = '準備中…';
   const setStage = t => { stage = t; $('stage').textContent = t; };
@@ -114,7 +114,11 @@ function loadScript(src) {
     try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !(wake && !wake.released)) { wake = await navigator.wakeLock.request('screen'); $('awake').textContent = '生成の間は画面が自動で消えないようにしています。'; } } catch (e) {}
   };
   keepAwake();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') keepAwake();
+    // 実行中の印に「画面を離れているか」を書き足す（離れている間に終わったものを、アプリ側が強制終了に数えないように）
+    try { const m = JSON.parse(lsGet(RUN) || 'null'); if (m) { m.hidden = document.hidden; lsSet(RUN, JSON.stringify(m)); } } catch (e) {}
+  });
   const ac = new AbortController();
   $('cancelBtn').onclick = () => { ac.abort(); setStage('中止しています…'); };
   mark('start');

@@ -1689,7 +1689,7 @@ const PR_TAROT = {
   皇帝: ['she stands tall with calm authority, one hand resting on a carved stone pillar', '石柱に手を添えた堂々とした立ち姿'], 法王: ['her hands are gently clasped as rays of light fall from above', '差しこむ光と、重ねた手'],
   恋人: ['she offers a single rose toward the viewer', 'こちらへ差し出す一輪のバラ'], 戦車: ['she walks confidently toward the viewer, fabric in motion', 'こちらへ歩いてくる力強い一歩'],
   力: ['a gentle white dog sits calmly at her side', 'そばに寄り添う白い犬'], 隠者: ['she carries a small glowing lantern', '手に持った小さな灯り'],
-  運命の輪: ['her fingertips rest on an ornate golden zodiac wheel standing beside her', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
+  運命の輪: ['her fingertips rest on an ornate golden zodiac wheel beside her', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
   吊された男: ['the scene is mirrored in still water at her feet', '足もとの水面に映る逆さの世界'], 死神: ['she lets white rose petals fall from her open hand', '手からこぼれる白いバラの花びら'],
   節制: ['she pours clear water from one glass cup into another', '器から器へ注ぐ水'], 悪魔: ['a loosened fine gold chain slips from her fingers', '指からほどける金の鎖'],
   塔: ['the last clouds of a passing storm break open behind her', '嵐が去って開けていく空'], 星: ['she holds a small glass vessel that glows softly', 'やわらかく光るガラスの器'],
@@ -1711,7 +1711,7 @@ const PR_KYUSEI = { 一白水星: ['white', '白'], 二黒土星: ['dark brown',
 const PR_HAIR = ['long straight black hair', 'long softly wavy dark hair', 'long dark hair swept over one shoulder', 'long dark hair in a loose half-up style', 'long dark hair with a soft side braid', 'glossy long dark hair parted in the middle'];
 const PR_WEAR = {                                   // {c} = 今日のラッキーカラー。cold = 節月10〜12（立冬〜立春前）と 1（立春〜啓蟄）
   real:  { warm: ['a flowing {c} silk midi dress', 'a {c} lace-trimmed long dress', 'a {c} pleated long skirt with a white blouse', 'an elegant {c} wrap dress', 'a modern {c} kimono with a woven obi'],
-           cold: ['a {c} long-sleeved velvet dress', 'a tailored {c} wool coat over a long knit dress', 'a {c} knit dress with a soft shawl', 'a {c} winter kimono with a warm haori jacket', 'a {c} long-sleeved satin gown'] },
+           cold: ['a long {c} velvet dress', 'a tailored {c} wool coat over a long knit dress', 'a {c} knit dress with a soft shawl', 'a {c} winter kimono with a warm haori jacket', 'a {c} long-sleeved satin gown'] },
   anime: { warm: ['a flowing {c} chiffon dress with ribbons', 'an elegant {c} floral kimono with a wide obi', 'a layered {c} fantasy gown', 'a {c} hanfu-inspired dress with sheer sleeves', 'a {c} lace blouse and long skirt'],
            cold: ['a {c} furisode kimono with a white fur stole', 'a {c} long coat over a layered dress', 'a {c} velvet fantasy gown with a cape', 'a {c} winter kimono with a haori', 'a long-sleeved {c} gown with gold embroidery'] },
 };
@@ -1760,12 +1760,14 @@ function planScene(div, style, custom, seed) {
   const day = key === 'morning' || key === 'afternoon';
   const sky = moon.name === '新月' ? (key === 'night' ? ['a moonless sky full of clear stars above', '月のない満天の星'] : ['', '新しい始まり（空に月は出ない日）'])
     : seen.includes(key) ? [day ? `${moonEn} pale in the blue sky` : `${moonEn} glowing in the sky`, `空に見える${moon.name}`]
-    : [`a tiny ${moonEn.replace(/^a (large )?/, '')} motif in fine silver embroidery on her sleeve`, `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
+    : [`a tiny ${moonEn.replace(/^a (large )?/, '')} motif in silver on her sleeve`, `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
   const num = PR_ACC[numerology.universalNum] || PR_ACC[1], stone = PR_STONE[pillar.stem], acc = [num[0].replace('{m}', stone[0]), `${stone[1]}の${num[1]}`];
   const tint = PR_KYUSEI[kyuseiInfo && kyuseiInfo.dayKyusei] || ['gold', '金'];
   const glow = score >= 90 ? ['radiant light with floating golden dust', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
   const wear = pick(PR_WEAR[style === 'anime' ? 'anime' : 'real'][cold ? 'cold' : 'warm'], 4).replace('{c}', luckyEn).replace(/^a (?=[aeio])/, 'an ');
-  return { req, has, place, flower, time, sky, tarot: PR_TAROT[tarot.n], mood: PR_MOOD[moonSign.name] || PR_MOOD['天秤座'], acc, tint, glow, wear, hair: pick(PR_HAIR, 1), lucky, luckyEn,
+  // 靴を書くと、画像AIが足元まで描きやすくなる
+  const shoes = /kimono|hanfu/.test(wear) ? 'zori sandals' : cold ? 'leather boots' : 'elegant heels';
+  return { req, has, place, flower, time, sky, shoes, tarot: PR_TAROT[tarot.n], mood: PR_MOOD[moonSign.name] || PR_MOOD['天秤座'], acc, tint, glow, wear, hair: pick(PR_HAIR, 1), lucky, luckyEn,
     // 画面に出す「この絵に込めた今日の運気」
     why: [['日柱', `${pillar.pillar}（${pillar.element}）`, has('place') ? null : place[1]], ['六曜', rokuyo, has('time') ? null : time[1]], ['月', moon.name, has('moon') ? null : sky[1]], ['季節', `${flower[1]}のころ`, has('flower') ? null : flower[1]],
       ['開運色', lucky.name, has('wear') ? null : '服の色'], ['日の九星', kyuseiInfo ? kyuseiInfo.dayKyusei : '', `差し色の${tint[1]}`], ['タロット', tarot.n, has('prop') ? null : PR_TAROT[tarot.n][1]], ['月星座', moonSign.name, has('mood') ? null : (PR_MOOD[moonSign.name] || PR_MOOD['天秤座'])[1]],
@@ -1794,14 +1796,14 @@ function buildPrompt(div) {
   //   実際に FLUX で描くと「full-length」だけでは太ももで切れたため、足元まで入れる構図を2文目で念押しする
   const frame = 'Wide shot, fully clothed, her whole body from head to shoes in the frame';
   const fullPrompt = [
-    an ? `Polished anime key visual, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Editorial fashion photograph, full-length portrait of an elegant Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
+    an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Editorial fashion photograph, full-length portrait of a strikingly beautiful, elegant Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
-    has('wear') ? `She also wears ${p.acc[0]}` : `She wears ${p.wear} and ${p.acc[0]}`,
+    has('wear') ? `She also wears ${p.acc[0]}` : `She wears ${p.wear}, ${p.shoes} and ${p.acc[0]}`,
     has('prop') ? '' : _cap(p.tarot[0]),
     [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with '),
     `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
-    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : '35mm lens, natural skin texture, realistic hands',
+    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Refined makeup, soft cinematic light, natural skin texture, realistic hands',
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
 
   const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';
@@ -2443,7 +2445,7 @@ const SD_ONLY_TAGS = new Set(['masterpiece','best quality','ultra detailed','hig
   'safe','sfw','anime illustration','photorealistic','sharp focus','crisp details','professional lighting','fully clothed',
   'cinematic lighting','bokeh','vibrant colors','dynamic composition','depth of field','natural skin texture']);
 // 占いの指示文（v4）は最初から FLUX 向けの文章。単語に割ったり、前置き（顔寄り・young）を足したりせずそのまま渡す
-const isScenePrompt = p => /^(Editorial fashion photograph|Polished anime key visual)/.test(String(p || ''));
+const isScenePrompt = p => /^(Editorial fashion photograph|Polished anime artwork)/.test(String(p || ''));
 // SDXL / SD1.5（Horde）は先頭 75 語分を重く見るため、同じ場面を単語で並べた版を渡す
 const tagPromptOf = pd => isScenePrompt(pd.prompt) && pd.localPrompt ? pd.localPrompt : pd.prompt;
 function buildFluxPrompt(pd) {

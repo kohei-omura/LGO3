@@ -1,5 +1,5 @@
 // アプリ本体の自動テスト（Playwright）。リポジトリの直下で: npx http-server -p 8123 -c-1 . を動かしてから
-//   node tools/tests/app.mjs [page|fortune|sr|resume|view|full]   （引数なし = 全部）
+//   node tools/tests/app.mjs [page|fortune|prompt|sr|resume|view|full]   （引数なし = 全部）
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url.startsWith('file:') ? '/' : import.meta.url)('playwright');
 const URL_ = process.env.APP_URL || 'http://127.0.0.1:8123/index.html', OUT = process.env.OUT || '/tmp';
@@ -107,6 +107,31 @@ const T = {
     for (const w of [320, 375]) { await p.setViewportSize({ width: w, height: 800 }); ok(`カレンダーが幅${w}に収まる`, await p.evaluate(() => { const c = document.getElementById('calCard').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#calCard *')].every(e => e.getBoundingClientRect().right <= c.right + 1); })); }
     ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
   },
+  // 占い → 指示文
+  async prompt() {
+    const p = await open({ timezoneId: 'Asia/Tokyo' });
+    const r = await p.evaluate(() => { const RD = Date, o = [], st0 = currentStyle;
+      for (let i = 0; i < 400; i++) { const t = new RD(2027, 0, 1 + i, 12).getTime(); window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } };
+        const d = computeToday(); for (const st of ['real', 'anime']) { currentStyle = st; const q = buildPrompt(d); o.push({ p: q.prompt, l: q.localPrompt, why: q.why, moon: d.moon.name, lucky: d.luckyColors[0].name, url: decodeURIComponent(buildPollinUrl(q, 1, 'free')).includes(q.prompt), flux: buildFluxPrompt(q) === q.prompt }); } }
+      window.Date = RD; currentStyle = st0; return o; });
+    const T = s => [/morning|sunrise|dawn/, /afternoon|midday/, /golden hour|sunset|evening|dusk/, /at night|starry|moonless/].filter(x => x.test(s.toLowerCase())).length;
+    ok('400日×2画風: 時間帯は1枚に1つだけ', r.every(x => T(x.p) === 1));
+    ok('目は開いている・20代後半の大人・服を着ている', r.every(x => /eyes open/.test(x.p) && !/closed/.test(x.p) && /late twenties/.test(x.p) && /fully clothed/.test(x.p)));
+    ok('欠けや undefined がない・900字に収まり末尾まで届く', r.every(x => !/undefined|null|\{|  |\.\.|, ,/.test(x.p + x.l) && x.p.length <= 900 && x.url && x.flux), `最長 ${Math.max(...r.map(x => x.p.length))}字`);
+    ok('10の占いすべてに「絵のどこに出るか」がある', r.every(x => x.why.length === 10 && x.why.every(w => w.every(Boolean))));
+    const c = await p.evaluate(() => { const go = t => { document.getElementById('customInput').value = t; const q = buildPrompt(currentDiv); return q.prompt; }; const o = { a: go('赤いドレス、海辺、夕日'), b: go('紫陽花'), c: go('猫と一緒、金髪'), d: go('blue kimono, night city'), e: go('流しそうめん') }; go(''); return o; });
+    ok('追加リクエストが占いより優先される（服・場所・時間がぶつからない）', /red dress/.test(c.a) && /seaside/.test(c.a) && /sunset/.test(c.a) && T(c.a) === 1 && !/She wears/.test(c.a), c.a.slice(0, 230));
+    ok('「紫陽花」の紫を色と間違えない・髪色も反映', /hydrangeas/.test(c.b) && !/purple/.test(c.b) && /cat/.test(c.c) && /blonde/.test(c.c) && !/dark hair|black hair/.test(c.c));
+    ok('英語はそのまま・訳せない語も捨てない', /blue kimono, night city/.test(c.d) && !/She wears/.test(c.d) && /流しそうめん/.test(c.e));
+    const u = await p.evaluate(() => ({ n: document.querySelectorAll('#whyList div').length, t: document.getElementById('promptText').textContent === currentPromptData.prompt, tag: tagPromptOf(currentPromptData) === currentPromptData.localPrompt }));
+    ok('画面に「込めた運気」10行と指示文が出る', u.n === 10 && u.t && u.tag);
+    for (const w of [320, 375]) { await p.setViewportSize({ width: w, height: 800 }); ok(`幅${w}に収まる`, await p.evaluate(() => { document.querySelector('.prompt-more').open = true; return document.documentElement.scrollWidth <= innerWidth; })); }
+    // 開き直しても、その画像の指示文と「込めた運気」が出る
+    const saved = await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 64; c.height = 96; c.getContext('2d').fillRect(0, 0, 64, 96); const q = buildPrompt(currentDiv); saveToHistory(q, c.toDataURL(), null, null); await new Promise(r => setTimeout(r, 500)); return [q.prompt, JSON.stringify(q.why), q.localFacePrompt]; });
+    await p.reload(); await p.waitForFunction(() => _lastPromptData);
+    ok('開き直しても同じ内容で作れる', await p.evaluate(s => document.getElementById('promptText').textContent === s[0] && JSON.stringify(_lastPromptData.why) === s[1] && _lastPromptData.localFacePrompt === s[2], saved));
+    ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
+  },
   // AI仕上げの途中で終わった時
   //   再読み込みでは「画面を離れた」と記録されてしまうので、印は次のページが動き出す前に書き込む（本物の強制終了は何も記録できない）
   async resume() {
@@ -149,5 +174,5 @@ const T = {
     ok('本番の大きさで、全画素が正しい場所に並ぶ・進み具合が逆戻りしない', r.w === 2048 && r.h === 3072 && !r.bad && r.mono && r.kb > 100 && !p.errs.length, JSON.stringify(r));
   },
 };
-for (const k of only ? [only] : ['page', 'fortune', 'sr', 'resume', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
+for (const k of only ? [only] : ['page', 'fortune', 'prompt', 'sr', 'resume', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
 await b.close(); process.exit(bad ? 1 : 0);

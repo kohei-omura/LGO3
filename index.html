@@ -134,7 +134,10 @@
   .error-msg { font-size: .82rem; color: var(--muted); line-height: 1.7; }
   .prompt-section { padding: 12px 20px 16px; border-top: 1px solid var(--border); }
   .prompt-label { font-size: .6rem; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
-  .prompt-text { font-size: .7rem; color: rgba(255,255,255,.45); line-height: 1.6; font-style: italic; word-break: break-all; }
+  .prompt-text { font-size: .7rem; color: rgba(255,255,255,.66); line-height: 1.6; font-style: italic; overflow-wrap: anywhere; margin-top: 8px; }
+  .why-list { margin: 0; } .why-list div { display: grid; grid-template-columns: 9.2em 1fr; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: .74rem; line-height: 1.55; }
+  .why-list div:first-child { border-top: none; } .why-list dt { color: rgba(255,255,255,.62); font-size: .62rem; } .why-list dt b { display: block; font-size: .74rem; font-weight: 700; color: var(--gold); } .why-list dd { margin: 0; color: var(--text); }
+  .prompt-more { margin-top: 8px; } .prompt-more summary { min-height: 44px; display: flex; align-items: center; font-size: .68rem; color: rgba(255,255,255,.7); cursor: pointer; } .prompt-more summary::before { content: '›'; margin-right: 8px; color: var(--gold); } .prompt-more[open] summary::before { transform: rotate(90deg); }
   .action-row { display: flex; gap: 10px; padding: 0 20px 20px; }
   .btn { flex: 1; border: none; border-radius: 12px; padding: 12px 8px; font-size: .78rem; font-weight: 700; cursor: pointer; transition: all .2s ease; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .btn:active { transform: scale(.97); }
@@ -519,14 +522,15 @@
     <div class="custom-section">
       <label class="custom-label" for="customInput">✦ 追加リクエスト（任意）</label>
       <textarea class="custom-input" id="customInput" placeholder="例：赤いドレス、笑顔、海辺、夕日など…"></textarea>
-      <div class="custom-hint">※ 入力内容が画像に反映されます</div>
+      <div class="custom-hint">※ 「、」で区切って入力。書いた内容は占いより優先され、残りを占いが補います</div>
     </div>
 
     <div class="lucky-tags" id="luckyTags"></div>
 
     <div class="prompt-section">
-      <div class="prompt-label">✦ 生成プロンプト</div>
-      <div class="prompt-text" id="promptText">占い結果を解析してプロンプトを生成します…</div>
+      <div class="prompt-label">✦ この絵に込める今日の運気</div>
+      <dl class="why-list" id="whyList"></dl>
+      <details class="prompt-more"><summary>AIに渡す指示文（英語）</summary><div class="prompt-text" id="promptText">占い結果を解析してプロンプトを生成します…</div></details>
     </div>
 
     <div class="action-row">
@@ -1653,249 +1657,157 @@ function updateUI(div) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  PROMPT BUILDER v3
+//  PROMPT BUILDER v4 ── 占いの1つ1つに「絵の中の役割」を1つずつ持たせ、矛盾しない1枚の場面に組み立てる
+//    日柱の五行 → 場所 ／ 六曜 → 時間帯と光 ／ 月相 → 空の月（その時間に見えない月は飾りに）／ 二十四節気 → 季節の花
+//    ラッキーカラー・日の九星 → 服の色と差し色 ／ タロット → 持ち物・しぐさ ／ 月星座 → 表情 ／ 数秘×日の十干 → アクセサリー
+//    運気の点数 → 光の華やかさ。髪・服の形だけは生成のたびに変わる
+//    （旧版は単語の羅列で、朝・昼・夜の光が同時に入ったり、場所が生まれの五行の5種類だけだったりした）
 // ════════════════════════════════════════════════════════════
-function seededPick(arr, seed, offset) {
-  return arr[Math.abs(seed * 31 + offset * 17) % arr.length];
+const PR_PLACE = {
+  木: [['on a quiet bamboo grove path', '竹林の小道'], ['on an old wooden bridge in a forest garden', '森の庭の木の橋'], ['in a moss garden beside a small shrine', '苔の庭']],
+  火: [['on a path of vermilion torii gates', '朱色の鳥居の道'], ['on a stone stairway lined with red lanterns', '赤い灯籠の石段'], ['on a hilltop terrace overlooking the town', '街を見下ろす丘']],
+  土: [['on the veranda of an old Japanese house', '古民家の縁側'], ['in a quiet stone courtyard', '静かな石の中庭'], ['in a terraced garden with an old stone wall', '石垣の庭']],
+  金: [['in a temple courtyard of raked white gravel', '白砂の庭'], ['on a white marble terrace', '白い石のテラス'], ['in an elegant glass conservatory', 'ガラスの温室']],
+  水: [['on a wooden pier beside a calm lake', '湖の桟橋'], ['on a seaside promenade with gentle waves', '海辺の遊歩道'], ['by a garden pond with stepping stones', '飛び石の池のほとり']],
+};
+// 節月（立春から数えて1〜12）の花。日本の実際の見ごろに合わせる
+const PR_FLOWER = [null, ['plum blossoms', '梅'], ['cherry blossoms', '桜'], ['hanging wisteria', '藤'], ['peonies', '牡丹'], ['blue hydrangeas', '紫陽花'], ['lotus flowers', '蓮'],
+  ['sunflowers', 'ひまわり'], ['cosmos flowers and pampas grass', '秋桜とすすき'], ['chrysanthemums', '菊'], ['crimson maple leaves', '紅葉'], ['red camellias', '椿'], ['white narcissus with a dusting of snow', '水仙と雪']];
+const PR_TIME = {
+  先勝: ['in the early morning, fresh clear sunlight', '朝のさわやかな光', 'morning'], 友引: ['in the early evening, warm lantern light mixing with the dusk sky', '夕暮れのあたたかな灯り', 'evening'],
+  先負: ['on a calm mid-afternoon, soft diffused light', '昼下がりのやわらかな光', 'afternoon'], 仏滅: ['at night, deep blue tones and gentle soft light on her face', '静かな夜の青い光', 'night'],
+  大安: ['at golden hour, warm low sunlight', '黄金色の夕日', 'golden'], 赤口: ['at bright midday, crisp clean sunlight', '真昼のくっきりした光', 'noon'],
+};
+// 月相 → [英語, その月が空に見える時間帯]
+const PR_MOON = {
+  新月: ['', ['night']], 三日月: ['a thin crescent moon', ['evening', 'golden']], 上弦の月: ['a half moon', ['afternoon', 'evening', 'golden', 'night']], 十三夜の月: ['a nearly full moon', ['afternoon', 'evening', 'golden', 'night']],
+  満月: ['a large full moon', ['evening', 'night']], 更待月: ['a waning gibbous moon', ['morning', 'night']], 下弦の月: ['a waning half moon', ['morning', 'predawn']], 有明月: ['a slender waning crescent moon', ['morning', 'predawn']],
+};
+const PR_TAROT = {
+  愚者: ['a light traveling scarf flutters behind her as she takes a step forward', '風になびくスカーフ、一歩前へ'], 魔術師: ['she holds a small crystal sphere that catches the light', '光を集める水晶玉'],
+  女教皇: ['she holds an old leather-bound book against her chest', '胸に抱いた古い本'], 女帝: ['she carries a generous bouquet of fresh flowers', '両手いっぱいの花束'],
+  皇帝: ['she stands tall with calm authority, one hand resting on a carved stone pillar', '石柱に手を添えた堂々とした立ち姿'], 法王: ['her hands are gently clasped as rays of light fall from above', '差しこむ光と、重ねた手'],
+  恋人: ['she offers a single rose toward the viewer', 'こちらへ差し出す一輪のバラ'], 戦車: ['she walks confidently toward the viewer, fabric in motion', 'こちらへ歩いてくる力強い一歩'],
+  力: ['a gentle white dog sits calmly at her side', 'そばに寄り添う白い犬'], 隠者: ['she carries a small glowing lantern', '手に持った小さな灯り'],
+  運命の輪: ['she lightly touches a large antique golden wheel ornament', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
+  吊された男: ['the scene is mirrored in still water at her feet', '足もとの水面に映る逆さの世界'], 死神: ['she lets white rose petals fall from her open hand', '手からこぼれる白いバラの花びら'],
+  節制: ['she pours clear water from one glass cup into another', '器から器へ注ぐ水'], 悪魔: ['a loosened fine gold chain slips from her fingers', '指からほどける金の鎖'],
+  塔: ['the last clouds of a passing storm break open behind her', '嵐が去って開けていく空'], 星: ['she holds a small glass vessel that glows softly', 'やわらかく光るガラスの器'],
+  月: ['a thin veil of mist drifts around her', 'まわりに漂う薄い霧'], 太陽: ['she lifts one hand to the light, glowing with joy', '光に手をかざす喜び'],
+  審判: ['a flock of white birds takes flight behind her', '飛び立つ白い鳥たち'], 世界: ['a wreath of leaves and flowers encircles her', '彼女を囲む花と葉の輪'],
+};
+const PR_MOOD = {
+  牡羊座: ['a bright confident smile', '自信のある明るい笑顔'], 牡牛座: ['a relaxed gentle smile', 'ゆったりした微笑み'], 双子座: ['a lively playful smile', '好奇心いっぱいの笑顔'], 蟹座: ['a tender caring smile', '包みこむような微笑み'],
+  獅子座: ['a radiant proud smile', '華やかで誇らしい笑顔'], 乙女座: ['a composed graceful expression', '落ち着いた上品な表情'], 天秤座: ['an elegant charming smile', '優雅で魅力的な微笑み'], 蠍座: ['a deep captivating gaze', '深く引きこむまなざし'],
+  射手座: ['a free cheerful laugh', 'のびやかな笑い顔'], 山羊座: ['a calm dignified expression', '静かで凛とした表情'], 水瓶座: ['a cool curious expression', '涼しげで知的な表情'], 魚座: ['a dreamy soft smile', '夢見るような微笑み'],
+};
+const PR_ACC = { 1: ['a single {m} star hairpin', '星の髪飾り'], 2: ['a pair of {m} drop earrings', '対のイヤリング'], 3: ['a hair comb with three {m} blossoms', '三輪の花の櫛'], 4: ['a four-leaf clover pendant in {m}', '四つ葉のペンダント'],
+  5: ['a five-pointed star pendant in {m}', '五芒星のペンダント'], 6: ['a small heart pendant in {m}', 'ハートのペンダント'], 7: ['a slender bracelet of seven {m} beads', '七つ玉の腕輪'], 8: ['an infinity-loop necklace in {m}', '∞のネックレス'],
+  9: ['a slender bracelet of nine {m} beads', '九つ玉の腕輪'], 11: ['twin {m} hairpins', '二本の対の髪飾り'], 22: ['a double-ring {m} pendant', '二重の輪のペンダント'], 33: ['a triple-heart {m} pendant', '三つのハートのペンダント'] };
+const PR_STONE = { 甲: ['jade', '翡翠'], 乙: ['peridot', 'ペリドット'], 丙: ['sunstone', 'サンストーン'], 丁: ['ruby', 'ルビー'], 戊: ['amber', '琥珀'], 己: ['gold', '金'], 庚: ['silver', '銀'], 辛: ['pearl', '真珠'], 壬: ['sapphire', 'サファイア'], 癸: ['moonstone', 'ムーンストーン'] };
+const PR_LUCKY = { エメラルドグリーン: 'emerald green', 萌葱色: 'deep leaf green', 桜色: 'cherry-blossom pink', 朱色: 'vermilion red', 珊瑚色: 'coral', 薔薇色: 'rose pink', 琥珀色: 'warm amber', 小麦色: 'soft wheat beige', 桃色: 'peach pink',
+  白磁色: 'porcelain white', 銀色: 'silver grey', 藤色: 'wisteria lavender', 瑠璃色: 'lapis blue', 水色: 'pale sky blue', 藍色: 'deep indigo' };
+const PR_KYUSEI = { 一白水星: ['white', '白'], 二黒土星: ['dark brown', '焦茶'], 三碧木星: ['blue-green', '碧'], 四緑木星: ['soft green', '緑'], 五黄土星: ['golden yellow', '黄'], 六白金星: ['ivory white', '白'], 七赤金星: ['rose gold', 'ローズゴールド'], 八白土星: ['cream', '生成り'], 九紫火星: ['violet', '紫'] };
+const PR_HAIR = ['long straight black hair', 'long softly wavy dark hair', 'long dark hair swept over one shoulder', 'long dark hair in a loose half-up style', 'long dark hair with a soft side braid', 'glossy long dark hair parted in the middle'];
+const PR_WEAR = {                                   // {c} = 今日のラッキーカラー。cold = 節月10〜12（立冬〜立春前）と 1（立春〜啓蟄）
+  real:  { warm: ['a flowing {c} silk midi dress', 'a {c} lace-trimmed long dress', 'a {c} pleated long skirt with a white blouse', 'an elegant {c} wrap dress', 'a modern {c} kimono with a woven obi'],
+           cold: ['a {c} long-sleeved velvet dress', 'a tailored {c} wool coat over a long knit dress', 'a {c} knit dress with a soft shawl', 'a {c} winter kimono with a warm haori jacket', 'a {c} long-sleeved satin gown'] },
+  anime: { warm: ['a flowing {c} chiffon dress with ribbons', 'an elegant {c} floral kimono with a wide obi', 'a layered {c} fantasy gown', 'a {c} hanfu-inspired dress with sheer sleeves', 'a {c} lace blouse and long skirt'],
+           cold: ['a {c} furisode kimono with a white fur stole', 'a {c} long coat over a layered dress', 'a {c} velvet fantasy gown with a cape', 'a {c} winter kimono with a haori', 'a long-sleeved {c} gown with gold embroidery'] },
+};
+// 追加リクエストのよく使う日本語 → 英語。[正規表現, 英語, 置きかえる役割]（画像AIは日本語をあまり理解しないため）
+const PR_JA = [
+  [/海辺|海岸|ビーチ|砂浜|海/, 'at the seaside', 'place'], [/夜景/, 'with glittering city lights behind her at night', 'place time'], [/桜並木/, 'under rows of cherry trees', 'place flower'], [/神社/, 'at a Shinto shrine', 'place'], [/お?寺/, 'at an old temple', 'place'], [/カフェ/, 'in a cozy cafe', 'place'],
+  [/図書館/, 'in a grand library', 'place'], [/森/, 'in a deep forest', 'place'], [/お?城/, 'in front of a castle', 'place'], [/花畑/, 'in a flower field', 'place'], [/雪景色|雪原|雪/, 'in a snowy landscape', 'place flower'], [/遊園地/, 'at an amusement park', 'place'], [/街/, 'on a stylish city street', 'place'], [/宇宙|星空/, 'beneath a vast starry sky', 'time moon'],
+  [/夕日|夕焼け|夕暮れ/, 'at sunset', 'time moon'], [/朝日|日の出|朝/, 'at sunrise', 'time moon'], [/夜/, 'at night', 'time'], [/桜/, 'cherry blossoms', 'flower'], [/バラ|薔薇/, 'roses', 'flower'], [/ひまわり|向日葵/, 'sunflowers', 'flower'], [/紅葉/, 'crimson maple leaves', 'flower'], [/紫陽花|あじさい/, 'hydrangeas', 'flower'],
+  [/ウェディングドレス|ウエディングドレス/, 'wearing a modest long-sleeved wedding dress', 'wear'], [/着物|振袖/, 'wearing a {c} kimono', 'wear'], [/浴衣/, 'wearing a {c} yukata', 'wear'], [/ドレス/, 'wearing a {c} dress', 'wear'], [/スーツ/, 'wearing a {c} tailored suit', 'wear'], [/ニット|セーター/, 'wearing a {c} knit sweater and long skirt', 'wear'], [/ワンピース/, 'wearing a {c} long one-piece dress', 'wear'], [/コート/, 'wearing a {c} long coat', 'wear'], [/サンタ/, 'wearing a modest long Santa-style coat', 'wear'], [/巫女/, 'wearing a traditional white and red miko outfit', 'wear'],
+  [/笑顔|笑って/, 'a bright smile', 'mood'], [/微笑/, 'a gentle smile', 'mood'], [/ウインク|ウィンク/, 'a playful wink', 'mood'], [/クール/, 'a cool expression', 'mood'], [/ショート(ヘア|カット)/, 'short bob hair', 'hair'], [/ポニーテール/, 'a high ponytail', 'hair'], [/金髪|ブロンド/, 'long blonde hair', 'hair'], [/銀髪/, 'long silver hair', 'hair'], [/茶髪/, 'long light-brown hair', 'hair'],
+  [/猫|ねこ/, 'with a cat beside her', 'prop'], [/犬/, 'with a dog beside her', 'prop'], [/傘/, 'holding an umbrella', 'prop'], [/花束/, 'holding a bouquet', 'prop'], [/蝶/, 'with butterflies around her', ''], [/クリスマス/, 'with a decorated Christmas tree and warm lights', 'flower'],
+];
+const PR_JACOLOR = [[/赤い?|紅い?/, 'red'], [/青い?/, 'blue'], [/水色/, 'pale blue'], [/白い?/, 'white'], [/黒い?/, 'black'], [/ピンク|桃色/, 'pink'], [/緑/, 'green'], [/黄色い?/, 'yellow'], [/紫/, 'purple'], [/金色/, 'gold'], [/銀色/, 'silver'], [/オレンジ/, 'orange'], [/ベージュ/, 'beige']];
+// 「赤いドレス、海辺」→ { en: ['wearing a red dress', 'at the seaside'], drop: 置きかえる役割, rest: 訳せなかった語 }
+function parseCustom(text, luckyEn) {
+  const en = [], drop = new Set(), rest = [];
+  for(const part of String(text || '').split(/[、,，。\n]+/).map(x => x.trim()).filter(Boolean)) {
+    if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(part)) {           // 英語はそのまま使い、明らかなものだけ役割を譲る
+      en.push(part);
+      if(/\b(dress|kimono|suit|coat|yukata|gown|wearing|outfit)\b/i.test(part)) drop.add('wear'); if(/\b(beach|sea|city|cafe|forest|castle|temple|shrine|library|street)\b/i.test(part)) drop.add('place'); if(/\b(night|sunset|sunrise|morning)\b/i.test(part)) { drop.add('time'); drop.add('moon'); } if(/\bhair\b/i.test(part)) drop.add('hair'); if(/\b(smile|smiling|expression)\b/i.test(part)) drop.add('mood');
+      continue;
+    }
+    let s = part, hit = false;
+    for(const [r, e, roles] of PR_JA) {
+      const m = r.exec(s); if(!m) continue; hit = true; s = s.replace(m[0], '');
+      const col = PR_JACOLOR.find(([c]) => c.test(s));             // 色は残りの部分から探す（「紫陽花」の紫、「紅葉」の紅を色と間違えない）
+      en.push(e.includes('{c}') ? e.replace('{c}', col ? col[1] : luckyEn) : col && /flower/.test(roles) ? `${col[1]} ${e}` : e); roles.split(' ').filter(Boolean).forEach(x => drop.add(x));
+    }
+    if(!hit) rest.push(part);
+  }
+  return { en, drop, rest };
+}
+const _cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+
+// 占いの結果 → 絵の設計（seed が同じなら同じ結果）
+function planScene(div, style, custom, seed) {
+  const pick = (arr, salt) => { let h = (seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ h >>> 16, 0x85ebca6b) >>> 0; h = Math.imul(h ^ h >>> 13, 0xc2b2ae35) >>> 0; return arr[((h ^ h >>> 16) >>> 0) % arr.length]; };
+  const { rokuyo, moon, pillar, tarot, score, kyuseiInfo, numerology, moonSign, now } = div;
+  const mn = ASTRO.sekkiMonth(now).mn, cold = mn >= 10 || mn === 1, lucky = getLuckyColor(now).colors[0], luckyEn = PR_LUCKY[lucky.name] || 'soft gold';
+  const req = parseCustom(custom, luckyEn), has = r => req.drop.has(r);
+  const place = pick(PR_PLACE[pillar.element], 5), flower = PR_FLOWER[mn];
+  let time = PR_TIME[rokuyo] || PR_TIME['先負'], key = time[2];
+  const [moonEn, seen] = PR_MOON[moon.name] || ['', []];
+  // 夜に欠けた月は、夜明け前の空にだけ見える
+  if(key === 'night' && seen.includes('predawn')) { time = ['in the blue hour just before dawn, gentle soft light on her face', '夜明け前の青い光', 'predawn']; key = 'predawn'; }
+  const day = key === 'morning' || key === 'afternoon';
+  const sky = moon.name === '新月' ? (key === 'night' ? ['a moonless sky full of clear stars above', '月のない満天の星'] : ['', '新しい始まり（空に月は出ない日）'])
+    : seen.includes(key) ? [day ? `${moonEn} pale in the blue sky` : `${moonEn} glowing in the sky`, `空に見える${moon.name}`]
+    : [`${moonEn}-shaped motif embroidered on her sleeve`.replace('a large', 'a'), `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
+  const num = PR_ACC[numerology.universalNum] || PR_ACC[1], stone = PR_STONE[pillar.stem], acc = [num[0].replace('{m}', stone[0]), `${stone[1]}の${num[1]}`];
+  const tint = PR_KYUSEI[kyuseiInfo && kyuseiInfo.dayKyusei] || ['gold', '金'];
+  const glow = score >= 90 ? ['radiant light with floating golden dust', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
+  const wear = pick(PR_WEAR[style === 'anime' ? 'anime' : 'real'][cold ? 'cold' : 'warm'], 4).replace('{c}', luckyEn).replace(/^a (?=[aeio])/, 'an ');
+  return { req, has, place, flower, time, sky, tarot: PR_TAROT[tarot.n], mood: PR_MOOD[moonSign.name] || PR_MOOD['天秤座'], acc, tint, glow, wear, hair: pick(PR_HAIR, 1), lucky, luckyEn,
+    // 画面に出す「この絵に込めた今日の運気」
+    why: [['日柱', `${pillar.pillar}（${pillar.element}）`, has('place') ? null : place[1]], ['六曜', rokuyo, has('time') ? null : time[1]], ['月', moon.name, has('moon') ? null : sky[1]], ['季節', `${flower[1]}のころ`, has('flower') ? null : flower[1]],
+      ['開運色', lucky.name, has('wear') ? null : '服の色'], ['日の九星', kyuseiInfo ? kyuseiInfo.dayKyusei : '', `差し色の${tint[1]}`], ['タロット', tarot.n, has('prop') ? null : PR_TAROT[tarot.n][1]], ['月星座', moonSign.name, has('mood') ? null : (PR_MOOD[moonSign.name] || PR_MOOD['天秤座'])[1]],
+      ['数秘・十干', `${numerology.universalNum}・${pillar.stem}`, acc[1]], ['運気', `${score}pt`, glow[1]]].map(([k, v, a]) => [k, v, a || '追加リクエストを優先']) };
+}
+
+// 指示文と、「占い → 絵のどこに出るか」の一覧を表示する
+function showPrompt(pd) {
+  document.getElementById('promptText').textContent = pd.prompt || '';
+  const box = document.getElementById('whyList'), rows = Array.isArray(pd.why) ? pd.why : [];
+  box.innerHTML = rows.map(([k, v, a]) => `<div><dt>${esc(k)}<b>${esc(v)}</b></dt><dd>${esc(a)}</dd></div>`).join('');
+  box.style.display = rows.length ? '' : 'none';
 }
 
 function buildPrompt(div) {
-  const { rokuyo, moon, pillar, tarot, score, element, elemLabel,
-          kyuseiInfo, numerology, tsuhenDay, moonSign } = div;
+  const { rokuyo, moon, tarot, score, element, elemLabel, kyuseiInfo, numerology } = div;
   const _now  = div.now || new Date();
   const ds    = _now.getFullYear()*10000+(_now.getMonth()+1)*100+_now.getDate();
   const custom = (document.getElementById('customInput')?.value || '').trim();
-  const style  = currentStyle;
+  const style  = currentStyle, an = style === 'anime';
+  const p = planScene(div, style, custom, ds + Math.floor(Math.random() * 1e6)), has = p.has;
+  const reqEn = p.req.en.join(', '), restJa = p.req.rest.join('、');
 
-  const rndSeed = ds + Math.floor(Math.random() * 9999);
-
-  const stylePrefix = style === 'anime'
-    ? 'masterpiece, best quality, safe, sfw, anime illustration, fully clothed,'
-    : 'masterpiece, best quality, safe, sfw, RAW photo, photorealistic, fully clothed,';
-
-  const HAIR_ANIME = [
-    'long straight dark hair',
-    'flowing wavy dark hair with soft curls',
-    'silky long black hair side-swept',
-    'loose long dark hair gentle breeze',
-    'long dark hair with delicate braids',
-  ];
-  const HAIR_REAL = [
-    'natural long dark hair softly flowing',
-    'sleek long black hair',
-    'long dark wavy hair',
-    'glossy long dark hair parted middle',
-    'long dark hair tied loosely',
-  ];
-  const EYES_ANIME = [
-    'large expressive eyes',
-    'sparkling bright eyes',
-    'gentle warm eyes',
-    'deep clear eyes',
-    'dreamy soft eyes',
-  ];
-  const POSE = [
-    'gentle smile looking at viewer',
-    'serene expression soft gaze',
-    'graceful stance slight breeze',
-    'contemplative gaze afar',
-    'warm smile three-quarter view',
-    'peaceful eyes softly closed',
-    'elegant upright posture',
-  ];
-  const OUTFIT_ANIME = [
-    'elegant floral kimono pastel',
-    'soft white furisode with obi',
-    'delicate chiffon dress ribbon',
-    'ethereal fantasy miko outfit',
-    'graceful lace blouse high-waist skirt',
-    'flowing fairy dress sheer layers',
-    'refined sailor collar dress',
-  ];
-  const OUTFIT_REAL = [
-    'elegant white linen dress flowing',
-    'soft floral sundress light fabric',
-    'simple graceful blouse high-waist skirt',
-    'delicate lace dress refined',
-    'minimalist wrap dress natural tone',
-    'classic silk blouse tailored trousers',
-    'feminine midi dress pastel color',
-  ];
-
-  const hair    = seededPick(style==='anime' ? HAIR_ANIME : HAIR_REAL, rndSeed, 1);
-  const eyes    = style==='anime' ? seededPick(EYES_ANIME, rndSeed, 2) : 'natural makeup expressive eyes';
-  const pose    = seededPick(POSE,    rndSeed, 3);
-  const outfit  = seededPick(style==='anime' ? OUTFIT_ANIME : OUTFIT_REAL, rndSeed, 4);
-
-  const charBase = style === 'anime'
-    ? `1girl, beautiful, ${hair}, ${eyes}, ${pose}, ${outfit},`
-    : `1girl, beautiful asian woman, ${hair}, ${eyes}, ${pose}, ${outfit},`;
-
-  const ELEM_SCENES = {
-    木: [
-      'spring cherry blossom garden pink petals falling',
-      'sunlit bamboo forest jade green glow',
-      'wildflower meadow soft morning mist',
-      'fresh green hillside dawn light',
-      'moss-covered stone path ancient forest',
-    ],
-    火: [
-      'summer festival warm lanterns glowing',
-      'vibrant sunset beach orange horizon',
-      'autumn red maple forest passionate warmth',
-      'evening bonfire dancing sparks golden',
-      'crimson sunrise mountaintop dramatic sky',
-    ],
-    土: [
-      'golden wheat field harvest amber light',
-      'misty ancient mountain valley earthy',
-      'cozy tea room warm candlelight amber',
-      'autumn garden fallen leaves peaceful',
-      'sunlit clay courtyard rustic warmth',
-    ],
-    金: [
-      'winter snow crystal moonlight silver',
-      'frosted white plum blossoms dawn',
-      'starlight ice lake pristine reflection',
-      'white chrysanthemum temple serene',
-      'silver birch forest morning frost',
-    ],
-    水: [
-      'moonlit ocean shimmering waves deep blue',
-      'misty waterfall blue starry night',
-      'dawn lake glass reflection purple sky',
-      'deep blue aurora celestial light',
-      'rain-kissed garden night glowing puddles',
-    ],
-  };
-  const elemScenes = ELEM_SCENES[element] || ELEM_SCENES['水'];
-  const elemScene  = seededPick(elemScenes, rndSeed, 5);
-
-  const TAROT_AURA = {
-    '愚者':    ['carefree wind in hair flower in hand', 'butterfly nearby adventurous glow', 'petals swirling freedom energy'],
-    '魔術師':  ['magical glowing hands sparkles', 'wand sparkling mysterious power', 'arcane symbols floating ethereal'],
-    '女教皇':  ['celestial veil silver moonlight', 'scroll wisdom sacred serene', 'crescent moon above mystical'],
-    '女帝':    ['surrounded blooming roses abundant', 'flower crown lush garden', 'golden nature energy fertile'],
-    '皇帝':    ['regal crown golden powerful aura', 'authoritative calm commanding', 'majestic presence golden light'],
-    '法王':    ['divine white light sacred wisdom', 'spiritual glow holy atmosphere', 'blessing light descending'],
-    '恋人':    ['rose petals heart warm glow', 'gentle romantic atmosphere', 'soft pink light tender emotion'],
-    '戦車':    ['triumphant confident victory energy', 'dynamic motion forward power', 'shining armor radiant will'],
-    '力':      ['gentle hand lion serene courage', 'calm strength infinite patience', 'soft white light brave'],
-    '隠者':    ['lantern warm glow solitary wisdom', 'starlight path quiet introspection', 'muted mystic light alone'],
-    '運命の輪':['golden cosmic wheel spinning fate', 'stars swirling divine destiny', 'spiral light fortune ascending'],
-    '正義':    ['balanced scales pure truth', 'clear white light clarity', 'scales of light elegant'],
-    '吊された男':['serene floating upside down peaceful', 'ethereal suspension transcendent', 'soft purple haze meditative'],
-    '死神':    ['transformation butterfly dark cloak', 'white roses change rebirth', 'twilight metamorphosis mystic'],
-    '節制':    ['golden cups pouring light balance', 'rainbow healing harmony glow', 'gentle angel wings amber'],
-    '悪魔':    ['moonlit inner freedom chains dissolved', 'symbolic lantern spiritual awakening', 'shadow and light contrast'],
-    '塔':      ['lightning revelation dramatic change', 'electric sky awakening shock', 'bold contrast dramatic'],
-    '星':      ['pouring starlight hope healing', 'night sky stars hope vessel', 'ethereal blue silver hope'],
-    '月':      ['moonlit illusion dreamy haze', 'mysterious deep shadow reflection', 'blue moonlight fantasy'],
-    '太陽':    ['radiant sunflower field joyful', 'warm golden sunshine happiness', 'bright solar energy bliss'],
-    '審判':    ['divine light awakening ascension', 'white trumpet call pure energy', 'rising transcendent glow'],
-    '世界':    ['dancing cosmic wreath completion', 'infinite universe completion bliss', 'rainbow aurora achievement'],
-  };
-  const tarotOpts = TAROT_AURA[tarot.n] || ['magical aura mysterious light'];
-  const tarotAura = seededPick(tarotOpts, rndSeed, 6);
-
-  const MOON_VISUALS = {
-    '新月':    ['pitch dark sky thousand stars new beginning', 'dark velvet sky silver stars', 'moonless night star-filled infinite'],
-    '三日月':  ['thin silver crescent moon wish upon star', 'slender crescent glow twilight hope', 'crescent moon soft purple dusk'],
-    '上弦の月':['half moon white light determination', 'half-lit resolve growing brightness', 'half moon crisp clear night'],
-    '十三夜の月':  ['nearly full moon silver anticipation', 'bright silver moon almost full glow', 'luminous nearly full moon haze'],
-    '満月':    ['radiant full moon halo intense silver', 'brilliant full moon glowing ethereal', 'golden full moon peak energy'],
-    '更待月':  ['waning gibbous soft silver stillness', 'late night silver moon serene glow', 'pale waning moon gentle light'],
-    '下弦の月':['twilight release half shadow waning', 'fading half moon quiet release', 'half moon descent soft dusk'],
-    '有明月':  ['pale fading dawn moon morning mist', 'delicate dawn crescent soft light', 'early morning crescent dew'],
-  };
-  const moonOpts  = MOON_VISUALS[moon.name] || ['soft moonlight night'];
-  const moonVisual = seededPick(moonOpts, rndSeed, 7);
-
-  const ROKUYO_VIBES = {
-    '大安': ['bright golden auspicious light warm', 'joyful radiant blessed atmosphere', 'warm golden glow celebratory'],
-    '友引': ['warm soft light friendly inviting', 'gentle rose glow social warmth', 'amber cozy light friendly tone'],
-    '先勝': ['fresh morning light energized hopeful', 'crisp dawn brightness active', 'clear sunrise determined energy'],
-    '先負': ['calm soft afternoon light contemplative', 'muted peaceful pastel serene', 'quiet gentle light patient'],
-    '仏滅': ['deep shadow mystical inner light', 'moody atmospheric introspective', 'dark blue deep mysterious glow'],
-    '赤口': ['crimson edge twilight cautious', 'deep red accent twilight tension', 'dramatic red-tinged dusk'],
-  };
-  const rokuyoOpts = ROKUYO_VIBES[rokuyo] || ['soft natural light'];
-  const rokuyoVibe = seededPick(rokuyoOpts, rndSeed, 8);
-
-  const KYUSEI_COLOR = {
-    '一白水星': 'cool blue white accent',
-    '二黒土星': 'deep earth brown accent',
-    '三碧木星': 'fresh green blue accent',
-    '四緑木星': 'soft jade green accent',
-    '五黄土星': 'golden yellow center accent',
-    '六白金星': 'silver white metallic accent',
-    '七赤金星': 'rose gold pink accent',
-    '八白土星': 'warm ivory stone accent',
-    '九紫火星': 'deep violet purple accent',
-  };
-  const myKyuseiColor   = KYUSEI_COLOR['七赤金星'] || 'rose gold accent';
-  const dayKyuseiColor  = kyuseiInfo ? (KYUSEI_COLOR[kyuseiInfo.dayKyusei] || '') : '';
-  const kyuseiAccent    = dayKyuseiColor
-    ? `${myKyuseiColor}, ${dayKyuseiColor}`
-    : myKyuseiColor;
-
-  const PILLAR_ACCENT = {
-    甲: 'spring green ribbon', 乙: 'soft green flower accessory',
-    丙: 'warm flame orange accent', 丁: 'subtle red jewel',
-    戊: 'earthy amber brooch', 己: 'sandy gold trim',
-    庚: 'silver metallic detail', 辛: 'white pearl accessory',
-    壬: 'deep blue water drop gem', 癸: 'indigo subtle detail',
-  };
-  const pillarAccent = PILLAR_ACCENT[pillar.stem] || '';
-
-  const NUM_EFFECT = {
-    1:  'single bright star foreground',
-    2:  'two delicate butterflies nearby',
-    3:  'three petal flowers scattered',
-    4:  'four-leaf clover lucky charm',
-    5:  'five-point star sparkle',
-    6:  'soft heart-shaped light',
-    7:  'seven rainbow prismatic light',
-    8:  'eight infinity loop light trail',
-    9:  'nine golden petals falling',
-    11: 'twin pillars of light ascending',
-    22: 'double golden ring halo cosmic light',
-    33: 'triple heart pure light divine',
-  };
-  const numEffect = NUM_EFFECT[numerology.universalNum] || '';
-
-  const scoreEffect = score >= 90 ? 'god rays divine radiance golden particles sparkling'
-    : score >= 80 ? 'soft golden glow magical shimmer'
-    : score >= 70 ? 'gentle light warm atmosphere'
-    : 'natural soft light calm';
-
-  const qualityTags = style === 'anime'
-    ? 'cinematic lighting, bokeh, dynamic composition, vibrant colors'
-    : 'sharp focus, depth of field, natural skin texture, 4k';
-
-
-  // 追加リクエストは接頭辞の直後に置く。
-  //   旧版は末尾近くに置いたうえ全体を 400 文字で切っていたため、
-  //   入力した「赤いドレス」等が毎回まるごと切り捨てられていた。
-  //   長さの調整は URL 組み立て側(PROMPT_MAX=900・末尾から削る)に一本化。
+  // 文章で書く（FLUX は単語の羅列より文章をよく理解する）。大事な順: 誰が・どこで・いつ → 追加リクエスト → 表情・服 → 小物 → 背景 → 色と光 → 画質
+  const where = [has('place') ? '' : p.place[0], has('time') ? '' : p.time[0]].filter(Boolean).join(' ');
   const fullPrompt = [
-    stylePrefix, custom, charBase, elemScene, tarotAura, moonVisual, rokuyoVibe,
-    kyuseiAccent, pillarAccent, numEffect, scoreEffect, qualityTags,
-  ].map(x => String(x || '').trim().replace(/,+$/, '')).filter(Boolean).join(', ');
+    an ? `Polished anime key visual, full-body illustration of a beautiful adult woman in her late twenties standing ${where}` : `Editorial fashion photograph, full-length portrait of an elegant Japanese woman in her late twenties standing ${where}`,
+    reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
+    `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
+    has('wear') ? `She also wears ${p.acc[0]}` : `She wears ${p.wear} and ${p.acc[0]}`,
+    has('prop') ? '' : _cap(p.tarot[0]),
+    [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with '),
+    `Harmonious palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
+    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting, richly painted background, modest and fully clothed' : '50mm lens, shallow depth of field, natural skin texture, realistic hands, true-to-life colors, modest and fully clothed',
+  ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
 
-  const negPrompt = 'nude, nsfw, bad anatomy, extra limbs, blurry, low quality, watermark, ugly, deformed, revealing, exposed';
+  const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';
 
-  // 端末内生成用の指示文。端末内モデルは先頭 75 語分（CLIP の上限）しか読まないため、
-  //   通常の並びだと末尾の「ピント・肌の質感」などの写実指定が毎回切り捨てられていた（実測 115 語分）。
-  //   構図・年齢・画質の指定を先頭に置き、飾り（九星の色・数秘など）は入りきる分だけにする。
+  // 端末内生成用の指示文。端末内モデルは先頭 75 語分（CLIP の上限）しか読まないので、同じ設計を短い単語で並べる。
+  //   構図・年齢・画質の指定を先頭に置き、大事な順（服の色 → 場所 → 花 → 月 → 持ち物）に入りきる分だけ読ませる。
   //   全身版: 頭から足先まで・正面向き・目を開ける。顔は小さく写るので、あとで顔だけ描き直す（localFacePrompt）。
   //   上半身版（NoFace）: 顔の描き直しを使わない時（OFF・安全設定）用。全身だと顔が崩れるため顔を大きく写す。
-  const LOCAL_POSE = ['gentle smile', 'serene expression', 'warm smile', 'graceful stance', 'elegant upright posture'];
-  const localPose = seededPick(LOCAL_POSE, rndSeed, 3);                    // 目を閉じる・よそ見のポーズは使わない
-  const localEyes = style === 'anime' ? eyes : 'natural makeup';
-  const an = style === 'anime';
-  // 第22〜23回: 決まり文句を短くし（52 → 約29語分）、年齢は「20代後半の大人の女性」で指定、幼さは禁止語の側で抑える。
-  //   iPhone は 75 語分だけ読む（場所・タロット・月・六曜まで入る）。PC は 150 語分読むので、最後の全身の指定も効く
   const localHead = an
     ? 'masterpiece, best quality, anime illustration, full body with feet visible, 1girl, solo, mature adult woman in her late twenties, standing, front view, open eyes, fully clothed'
     : 'RAW photo, full body shot with feet visible, elegant japanese woman in her late twenties standing, front view, open eyes, fully clothed';
@@ -1904,14 +1816,15 @@ function buildPrompt(div) {
     ? 'masterpiece, best quality, anime illustration, 1girl, adult woman, upper body, womanly figure, beautiful detailed face, beautiful detailed open eyes, looking at viewer, fully clothed'
     : 'RAW photo, upper body portrait of an elegant japanese woman in her late twenties, womanly curvy figure, face focus, detailed face, open eyes looking at viewer, natural skin texture, sharp focus, soft natural light, fully clothed';
   const joinP = a => a.map(x => String(x || '').trim().replace(/,+$/, '')).filter(Boolean).join(', ');
-  const localRest = [custom, hair, localEyes, localPose, outfit, elemScene, tarotAura, moonVisual, rokuyoVibe, pillarAccent, kyuseiAccent, numEffect];
+  const short = s => s.replace(/^(a|an|the) /, ''), timeShort = p.time[0].split(', ')[0].replace(/^(in|on|at) (the |a )?/, '');
+  const localRest = [reqEn || restJa, has('hair') ? '' : p.hair, has('wear') ? '' : short(p.wear), has('mood') ? '' : short(p.mood[0]), has('place') ? '' : p.place[0].replace(/^(on|in|by) (a |an |the )?/, ''), has('flower') ? '' : p.flower[0], has('time') ? '' : timeShort, has('moon') || /motif/.test(p.sky[0]) ? '' : short(p.sky[0]), p.acc[0].replace(/^(a|an) /, '')];
   const localPrompt = joinP([localHead, ...localRest, localEnd]);
   const localPromptNoFace = joinP([localHeadUpper, ...localRest]);
   // 顔の描き直し用（顔の周りだけを拡大して描くので、顔のアップとして指示する）
   const localFacePrompt = joinP([an
     ? 'masterpiece, best quality, anime illustration, close-up portrait, 1girl, adult woman, mature elegant face, beautiful detailed face, beautiful detailed open eyes, looking at viewer'
     : 'RAW photo, close-up portrait of an elegant japanese woman in her late twenties, mature adult face, detailed open eyes looking at viewer, natural makeup, natural skin texture, sharp focus, soft natural light',
-    hair, localEyes, localPose]);
+    has('hair') ? '' : p.hair, has('mood') ? '' : short(p.mood[0])]);
   // 禁止語は先頭（安全のため必ず読まれる位置）に置く
   const negSafe = 'nude, nsfw, revealing, cleavage, child, kid, little girl, young girl, teenager, schoolgirl, baby face, doll, petite, ' + (an ? 'loli, ' : '') + 'flat chest, closed eyes, ';
   const negTail = an
@@ -1931,7 +1844,7 @@ function buildPrompt(div) {
     score
   });
 
-  return { prompt: fullPrompt, negative: negPrompt, localPrompt, localNegative, localPromptNoFace, localNegativeNoFace, localFacePrompt, theme, elemLabel, style, tarotName: tarot.n, dateSeed: ds, mode: 'oracle' };
+  return { prompt: fullPrompt, negative: negPrompt, localPrompt, localNegative, localPromptNoFace, localNegativeNoFace, localFacePrompt, why: p.why, theme, elemLabel, style, tarotName: tarot.n, dateSeed: ds, mode: 'oracle' };
 }
 
 // HTML属性/本文へ値を差し込む際の最小エスケープ
@@ -1971,6 +1884,7 @@ const HIST_PAGE        = 30;  // 「もっと見る」1回あたりの件数
 // 生成結果を履歴へ保存する（imageData=サムネのdata URL / full=フル解像度Blob）
 //   旧版はサムネ(768px)しか残さなかったため、アプリを開き直すと
 //   「保存」が低解像度のサムネになっていた。
+const PROMPT_EXTRA = ['why', 'localPrompt', 'localNegative', 'localPromptNoFace', 'localNegativeNoFace', 'localFacePrompt'];
 function saveToHistory(promptData, imageData, extraInfo, fullBlob) {
   imageData = String(imageData || '').replace(/([?&])key=[^&]*/g, '$1');   // 元 URL を残す時、API キーは含めない
   if(!saveToHistory.asked && navigator.storage && navigator.storage.persist) { saveToHistory.asked = true; navigator.storage.persist().catch(() => {}); }   // Safari の自動削除を受けにくくする
@@ -1983,6 +1897,7 @@ function saveToHistory(promptData, imageData, extraInfo, fullBlob) {
     mode:    promptData.mode   || 'oracle',
     prompt:  promptData.prompt || '',
     negative:promptData.negative || '',
+    ...Object.fromEntries(PROMPT_EXTRA.filter(k => promptData[k]).map(k => [k, promptData[k]])),
     imageData,
     score:   currentDiv ? currentDiv.score  : null,
     rokuyo:  currentDiv ? currentDiv.rokuyo : null,
@@ -2525,7 +2440,12 @@ function hfFileUrl(base, f) {
 const SD_ONLY_TAGS = new Set(['masterpiece','best quality','ultra detailed','highly detailed','8k','8k uhd','4k','raw photo',
   'safe','sfw','anime illustration','photorealistic','sharp focus','crisp details','professional lighting','fully clothed',
   'cinematic lighting','bokeh','vibrant colors','dynamic composition','depth of field','natural skin texture']);
+// 占いの指示文（v4）は最初から FLUX 向けの文章。単語に割ったり、前置き（顔寄り・young）を足したりせずそのまま渡す
+const isScenePrompt = p => /^(Editorial fashion photograph|Polished anime key visual)/.test(String(p || ''));
+// SDXL / SD1.5（Horde）は先頭 75 語分を重く見るため、同じ場面を単語で並べた版を渡す
+const tagPromptOf = pd => isScenePrompt(pd.prompt) && pd.localPrompt ? pd.localPrompt : pd.prompt;
 function buildFluxPrompt(pd) {
+  if(isScenePrompt(pd.prompt)) return pd.prompt.slice(0, 1200);
   const anime = pd.style !== 'real';
   const body = String(pd.prompt || '').split(',').map(t => t.trim()).filter(Boolean)
     .filter(t => !SD_ONLY_TAGS.has(t.toLowerCase()))
@@ -3255,7 +3175,7 @@ function submitHorde(promptData, onFail, token, legacy) {
     method: 'POST',
     headers: { 'Content-Type':'application/json', 'apikey':apiKey, 'Client-Agent':CLIENT_AGENT },
     body: JSON.stringify({
-      prompt: promptData.prompt + ' ### ' + promptData.negative,
+      prompt: tagPromptOf(promptData) + ' ### ' + promptData.negative,
       params, r2:false, nsfw:false, censor_nsfw:true,
       trusted_workers: apiKey !== HORDE_ANON, slow_workers:true, models,
     })
@@ -3293,7 +3213,7 @@ function generateImage(promptData, seed) {
   isGenerating = true;
   promptData.quality = getImgQuality(); // アップスケール判定用
   promptData.keyed   = !!getPollinKey(); // 高品質(認証)ルート判定用
-  document.getElementById('promptText').textContent = promptData.prompt;
+  showPrompt(promptData);
   document.getElementById('themeLabel').textContent =
     `${promptData.elemLabel || (promptData.theme||'').split('・')[0]} × ${promptData.style === 'anime' ? 'アニメ調' : 'リアル調'}`;
 
@@ -3553,7 +3473,7 @@ function resumePendingGeneration() {
   if(p.dateKey && p.dateKey !== _todayKey) {
     pd._recovered = { date: p.dateKey, recovered: true, score: null, rokuyo: null };
   }
-  if(pd.prompt) document.getElementById('promptText').textContent = pd.prompt;
+  if(pd.prompt) showPrompt(pd);
 
   let done = false;
   const onFail = (msg) => {
@@ -3858,7 +3778,7 @@ function generateImg2ImgWithHorde(promptData, strength, sourceBase64) {
   img.removeAttribute('src'); img.onload = null; img.onerror = null;
   setActionsEnabled(false); regenBtn.disabled = true;
   isGenerating = true;
-  document.getElementById('promptText').textContent = promptData.prompt;
+  showPrompt(promptData);
   document.getElementById('themeLabel').textContent = '🖼️ 画像参照生成';
 
   const genToken = ++GEN_TOKEN;
@@ -3882,7 +3802,7 @@ function generateImg2ImgWithHorde(promptData, strength, sourceBase64) {
     method: 'POST',
     headers: { 'Content-Type':'application/json', 'apikey':apiKey, 'Client-Agent':CLIENT_AGENT },
     body: JSON.stringify({
-      prompt: promptData.prompt + ' ### ' + promptData.negative,
+      prompt: tagPromptOf(promptData) + ' ### ' + promptData.negative,
       params: { width:512, height:768, steps:25, cfg_scale:7, sampler_name:'k_euler_a', n:1, denoising_strength: strength },
       source_image:      rawB64,
       source_processing: 'img2img',
@@ -4066,7 +3986,7 @@ async function resumeLocalResult() {
   setActionsEnabled(false); if(regenBtn) regenBtn.disabled = true;
   isGenerating = true;
   if(hint) hint.textContent = '✦ 端末内の生成結果を表示中…';
-  if(promptData.prompt) document.getElementById('promptText').textContent = promptData.prompt;
+  if(promptData.prompt) showPrompt(promptData);
   const token = ++GEN_TOKEN;
   const u = URL.createObjectURL(blob);
   const dblob = v.detail ? toBlob(v.detail.img || v.detail.blob) : null;
@@ -4418,9 +4338,8 @@ function refreshDivination() {
     updateUI(currentDiv);
     currentPromptData = buildPrompt(currentDiv);
     if(document.getElementById('calCard') && document.getElementById('calCard').dataset.ready) { _calOffset = 0; _calPick = null; renderCalendar(); }   // 日付が変わった時
-    const pt = document.getElementById('promptText');
     // 生成中／生成済みの表示を上書きしないよう、待機中のみ更新する
-    if(pt && !isGenerating) pt.textContent = currentPromptData.prompt;
+    if(!isGenerating) showPrompt(currentPromptData);
     return true;
   } catch(e) {
     console.error('[LGO] 鑑定の計算に失敗:', e);
@@ -4495,9 +4414,9 @@ async function init() {
       style: todayEntry.style || currentStyle, mode: 'oracle',
       theme: todayEntry.theme, elemLabel: currentPromptData.elemLabel,
     };
-    if(!todayEntry.prompt || todayEntry.prompt === currentPromptData.prompt) {   // 同じ指示文なら端末内用も引き継ぐ
-      ['localPrompt', 'localNegative', 'localPromptNoFace', 'localNegativeNoFace', 'localFacePrompt'].forEach(k => { _lastPromptData[k] = currentPromptData[k]; });
-    }
+    const from = todayEntry.prompt ? todayEntry : currentPromptData;      // 端末内用の指示文・込めた運気も、その画像のものを引き継ぐ
+    PROMPT_EXTRA.forEach(k => { if(from[k]) _lastPromptData[k] = from[k]; });
+    showPrompt(_lastPromptData);
     _lastSeed = getDailySeed(currentDiv) + Math.floor(Math.random() * 9999);
     img.onload = () => {
       img.classList.add('loaded');

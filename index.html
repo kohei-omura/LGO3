@@ -1689,7 +1689,7 @@ const PR_TAROT = {
   皇帝: ['she stands tall with calm authority, one hand resting on a carved stone pillar', '石柱に手を添えた堂々とした立ち姿'], 法王: ['her hands are gently clasped as rays of light fall from above', '差しこむ光と、重ねた手'],
   恋人: ['she offers a single rose toward the viewer', 'こちらへ差し出す一輪のバラ'], 戦車: ['she walks confidently toward the viewer, fabric in motion', 'こちらへ歩いてくる力強い一歩'],
   力: ['a gentle white dog sits calmly at her side', 'そばに寄り添う白い犬'], 隠者: ['she carries a small glowing lantern', '手に持った小さな灯り'],
-  運命の輪: ['she lightly touches a large antique golden wheel ornament', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
+  運命の輪: ['her fingertips rest on an ornate golden zodiac wheel standing beside her', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
   吊された男: ['the scene is mirrored in still water at her feet', '足もとの水面に映る逆さの世界'], 死神: ['she lets white rose petals fall from her open hand', '手からこぼれる白いバラの花びら'],
   節制: ['she pours clear water from one glass cup into another', '器から器へ注ぐ水'], 悪魔: ['a loosened fine gold chain slips from her fingers', '指からほどける金の鎖'],
   塔: ['the last clouds of a passing storm break open behind her', '嵐が去って開けていく空'], 星: ['she holds a small glass vessel that glows softly', 'やわらかく光るガラスの器'],
@@ -1760,7 +1760,7 @@ function planScene(div, style, custom, seed) {
   const day = key === 'morning' || key === 'afternoon';
   const sky = moon.name === '新月' ? (key === 'night' ? ['a moonless sky full of clear stars above', '月のない満天の星'] : ['', '新しい始まり（空に月は出ない日）'])
     : seen.includes(key) ? [day ? `${moonEn} pale in the blue sky` : `${moonEn} glowing in the sky`, `空に見える${moon.name}`]
-    : [`${moonEn}-shaped motif embroidered on her sleeve`.replace('a large', 'a'), `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
+    : [`a tiny ${moonEn.replace(/^a (large )?/, '')} motif in fine silver embroidery on her sleeve`, `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
   const num = PR_ACC[numerology.universalNum] || PR_ACC[1], stone = PR_STONE[pillar.stem], acc = [num[0].replace('{m}', stone[0]), `${stone[1]}の${num[1]}`];
   const tint = PR_KYUSEI[kyuseiInfo && kyuseiInfo.dayKyusei] || ['gold', '金'];
   const glow = score >= 90 ? ['radiant light with floating golden dust', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
@@ -1791,15 +1791,17 @@ function buildPrompt(div) {
 
   // 文章で書く（FLUX は単語の羅列より文章をよく理解する）。大事な順: 誰が・どこで・いつ → 追加リクエスト → 表情・服 → 小物 → 背景 → 色と光 → 画質
   const where = [has('place') ? '' : p.place[0], has('time') ? '' : p.time[0]].filter(Boolean).join(' ');
+  //   実際に FLUX で描くと「full-length」だけでは太ももで切れたため、足元まで入れる構図を2文目で念押しする
+  const frame = 'Wide shot, fully clothed, her whole body from head to shoes in the frame';
   const fullPrompt = [
-    an ? `Polished anime key visual, full-body illustration of a beautiful adult woman in her late twenties standing ${where}` : `Editorial fashion photograph, full-length portrait of an elegant Japanese woman in her late twenties standing ${where}`,
+    an ? `Polished anime key visual, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Editorial fashion photograph, full-length portrait of an elegant Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
     has('wear') ? `She also wears ${p.acc[0]}` : `She wears ${p.wear} and ${p.acc[0]}`,
     has('prop') ? '' : _cap(p.tarot[0]),
     [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with '),
-    `Harmonious palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
-    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting, richly painted background, modest and fully clothed' : '50mm lens, shallow depth of field, natural skin texture, realistic hands, true-to-life colors, modest and fully clothed',
+    `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
+    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : '35mm lens, natural skin texture, realistic hands',
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
 
   const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';

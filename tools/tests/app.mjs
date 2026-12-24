@@ -1,7 +1,6 @@
 // アプリ本体の自動テスト（Playwright）。リポジトリの直下で: npx http-server -p 8123 -c-1 . を動かしてから
-//   node tools/tests/app.mjs [sr|view|page|full 画像.png]   （引数なし = sr view page）
+//   node tools/tests/app.mjs [page|sr|view|full]   （引数なし = 全部）
 import { createRequire } from 'module';
-import fs from 'fs';
 const { chromium } = createRequire(import.meta.url.startsWith('file:') ? '/' : import.meta.url)('playwright');
 const URL_ = process.env.APP_URL || 'http://127.0.0.1:8123/index.html', OUT = process.env.OUT || '/tmp';
 const only = process.argv[2]; let bad = 0;
@@ -83,13 +82,23 @@ const T = {
     ok('履歴の画像も全画面に・Escは手前だけ閉じる', h.open && !(await z()).open && await p.evaluate(() => document.getElementById('histModal').classList.contains('open')));
     ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
   },
-  // 本番と同じ大きさ（例 1024×1536）を最後まで通す。数分かかるので名前を指定した時だけ
+  // 本番と同じ大きさ（1024×1536 → 2048×3072）を、ブラウザの切り分け・合成・仕上げ・符号化まで通す。
+  //   PC の CPU 描画では AI の計算が終わらないので、計算だけ「最近傍で2倍」に置き換える（AI の計算は元モデルとの一致を別に確認）
   async full() {
-    const p = await open(), t = Date.now();
-    const r = await p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const plan = planAiSR('real', i.naturalWidth, i.naturalHeight, 'hq'); const c = await aiUpscaleCanvas(i, plan, {}); return { w: c.width, h: c.height, be: AI_SR.backend(), u: c.toDataURL('image/png') }; }, 'data:image/png;base64,' + fs.readFileSync(process.argv[3]).toString('base64'));
-    fs.writeFileSync(OUT + '/full.png', Buffer.from(r.u.split(',')[1], 'base64'));
-    ok('本番の大きさで最後まで仕上がる', r.h === 3072 && !p.errs.length, `${r.w}×${r.h}・${r.be}・${Math.round((Date.now() - t) / 1000)}秒（PCのCPU描画）`);
+    const p = await open();
+    await p.evaluate(() => { const ls = document.createElement('script'); ls.src = 'assets/ai/compact-upscaler.js'; return new Promise(r => { ls.onload = r; document.head.appendChild(ls); }); });
+    const r = await p.evaluate(async () => {
+      CompactUpscaler.prototype._net = x => tf.depthToSpace(tf.tile(x, [1, 1, 1, 4]), 2); SR_SHARPEN.real = 1e-9;
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1536; const x = c.getContext('2d'), im = x.createImageData(1024, 1536);
+      for (let y = 0, i = 0; y < 1536; y++) for (let q = 0; q < 1024; q++, i += 4) { im.data[i] = q >> 2; im.data[i + 1] = y / 6; im.data[i + 2] = (q * 7 + y * 13) & 255; im.data[i + 3] = 255; }
+      x.putImageData(im, 0, 0); const pr = []; const o = await aiUpscaleCanvas(c, planAiSR('real', 1024, 1536, 'hq'), { onProgress: v => pr.push(v) });
+      const d = o.getContext('2d').getImageData(0, 0, o.width, o.height).data; let bad = 0;
+      for (let y = 0; y < 3072; y++) for (let q = 0; q < 2048; q++) { const a = (y * 2048 + q) * 4, b = ((y >> 1) * 1024 + (q >> 1)) * 4; if (Math.abs(d[a] - im.data[b]) > 1 || Math.abs(d[a + 1] - im.data[b + 1]) > 1 || Math.abs(d[a + 2] - im.data[b + 2]) > 1) bad++; }
+      const bl = await new Promise(r => o.toBlob(r, 'image/jpeg', .95)); AI_SR.release();
+      return { w: o.width, h: o.height, bad, mono: pr.every((v, i) => !i || v >= pr[i - 1]) && pr.at(-1) === 100, kb: bl.size >> 10 };
+    });
+    ok('本番の大きさで、全画素が正しい場所に並ぶ・進み具合が逆戻りしない', r.w === 2048 && r.h === 3072 && !r.bad && r.mono && r.kb > 100 && !p.errs.length, JSON.stringify(r));
   },
 };
-for (const k of only ? [only] : ['page', 'sr', 'view']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
+for (const k of only ? [only] : ['page', 'sr', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
 await b.close(); process.exit(bad ? 1 : 0);

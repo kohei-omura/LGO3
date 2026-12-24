@@ -169,6 +169,7 @@
   .palette-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); align-items: center; }
   .palette-row .palette-label { flex-basis: 100%; letter-spacing: .1em; }
   .palette-chip { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .palette-why { flex-basis: 100%; font-size: .64rem; line-height: 1.6; color: rgba(255,255,255,.62); }
   .palette-label { font-size: .62rem; color: var(--muted); }
   .palette-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); box-shadow: 0 0 8px rgba(0,0,0,.4); }
   .palette-color-name { font-size: .65rem; color: rgba(255,255,255,.5); }
@@ -909,7 +910,9 @@ function getYearBoard(now) {
 }
 
 // 月盤: 寅月(立春〜)の九星は年盤で決まり、以後1か月ごとに1つずつ逆行
-const TIGER_IDX_M = {'一白水星':7,'二黒土星':4,'三碧木星':1,'四緑木星':7,'五黄土星':4,'六白金星':1,'七赤金星':7,'八白土星':4,'九紫火星':1};
+//   一白・四緑・七赤の年（子卯午酉）→ 八白 ／ 三碧・六白・九紫の年（丑辰未戌）→ 五黄 ／ 二黒・五黄・八白の年（寅巳申亥）→ 二黒
+//   （旧版は後ろの2つが入れ替わっていて、3年のうち2年で月盤が違っていた）
+const TIGER_IDX_M = {'一白水星':7,'四緑木星':7,'七赤金星':7,'三碧木星':4,'六白金星':4,'九紫火星':4,'二黒土星':1,'五黄土星':1,'八白土星':1};
 function getMonthBoard(now) {
   const { mn } = ASTRO.sekkiMonth(now);
   const ti = TIGER_IDX_M[getYearBoard(now)];
@@ -970,8 +973,12 @@ function getDayKyusei(date) {
   const y  = date.getFullYear();
   let cands = [];
   for(let yy = y-1; yy <= y+1; yy++) cands = cands.concat(anchorsForYearLG(yy));
+  // 起点の間隔は普段180日。約11年半に一度だけ240日になるので、その時は「閏」を置き、
+  //   次の起点の30日前（甲午の日）から次の遁に入る（陽遁は七赤から・陰遁は三碧から。30日後の甲子でちょうど一白／九紫になる）
+  cands.sort((a,b) => a.ep - b.ep);
+  cands = cands.map((a, i) => ({ ...a, from: i && a.ep - cands[i-1].ep > 200 ? a.ep - 30 : a.ep }));
   // 当日以前で最も新しい起点を採用
-  const active = cands.filter(a => a.ep <= ep).sort((a,b) => b.ep - a.ep)[0];
+  const active = cands.filter(a => a.from <= ep).pop();
   let name;
   if(!active) {
     name = KYUSEI_LIST[((ep + 5) % 9 + 9) % 9];    // 理論上到達しない保険
@@ -1076,26 +1083,23 @@ function getTsuhensei(myStem, tgtStem) {
 
 const ZODIAC_JP=['牡羊座','牡牛座','双子座','蟹座','獅子座','乙女座','天秤座','蠍座','射手座','山羊座','水瓶座','魚座'];
 
-// 月星座: 平均離角D・太陽近点角M・月近点角M'・緯度引数F を正しく使う
-// 低精度近似(Meeus, 誤差<0.3°)。旧版はDの代わりに太陽運動0.9856°/日を誤用していた
+// 月星座: 月の黄経（Meeus 第47章の主な27項。誤差 約0.03°＝時間にして約4分）
+//   旧版は8項のうち2項の符号・引数が違い、最大0.4°ずれて、境目の日に隣の星座になることがあった
+const MOON_TERMS = [[0,0,1,0,6.288774],[2,0,-1,0,1.274027],[2,0,0,0,.658314],[0,0,2,0,.213618],[0,1,0,0,-.185116],[0,0,0,2,-.114332],
+  [2,0,-2,0,.058793],[2,-1,-1,0,.057066],[2,0,1,0,.053322],[2,-1,0,0,.045758],[0,1,-1,0,-.040923],[1,0,0,0,-.03472],[0,1,1,0,-.030383],
+  [2,0,0,-2,.015327],[0,0,1,2,-.012528],[0,0,1,-2,.01098],[4,0,-1,0,.010675],[0,0,3,0,.010034],[4,0,-2,0,.008548],[2,1,-1,0,-.007888],
+  [2,1,0,0,-.006766],[1,0,-1,0,-.005163],[1,1,0,0,.004987],[2,-1,1,0,.004036],[2,0,2,0,.003994],[4,0,0,0,.003861],[2,0,-3,0,.003665]];
 function getMoonSign(date) {
   const JD=date.getTime()/86400000+2440587.5;
-  const T=(JD-2451545.0)/36525;
+  const T=(JD+70/86400-2451545.0)/36525;           // 力学時（ΔT 約70秒）
   const R=Math.PI/180;
   const L0=218.3164477+481267.88123421*T;          // 月の平均黄経
   const D =297.8501921+445267.1114034*T;           // 平均離角(月-太陽)
   const M =357.5291092+35999.0502909*T;            // 太陽の平均近点角
   const Mm=134.9633964+477198.8675055*T;           // 月の平均近点角
   const F =93.2720950+483202.0175233*T;            // 緯度引数
-  let lon=L0
-    +6.289*Math.sin(Mm*R)
-    +1.274*Math.sin((2*D-Mm)*R)
-    +0.658*Math.sin(2*D*R)
-    +0.214*Math.sin(2*Mm*R)
-    -0.186*Math.sin(M*R)
-    -0.114*Math.sin(2*F*R)
-    -0.059*Math.sin((2*D-2*Mm)*R)
-    -0.057*Math.sin((2*D-Mm+M)*R);
+  let lon=L0 - .00478*Math.sin((125.04452-1934.136261*T)*R);   // 章動
+  for(const [d,m,mm,f,c] of MOON_TERMS) lon+=c*Math.sin((d*D+m*M+mm*Mm+f*F)*R);
   lon=((lon%360)+360)%360;
   const idx=Math.floor(lon/30)%12;
   return{name:ZODIAC_JP[idx],lon:Math.round(lon*10)/10,deg:Math.round((lon%30)*10)/10};
@@ -1308,6 +1312,21 @@ const LUCKY_COLORS = {
   金: [{name:'白磁色', hex:'#F2F0EB'}, {name:'銀色', hex:'#C0C0C0'}, {name:'藤色', hex:'#9FA8D4'}],
   水: [{name:'瑠璃色', hex:'#4169E1'}, {name:'水色', hex:'#87CEEB'}, {name:'藍色', hex:'#191970'}],
 };
+// 今日のラッキーカラー: 日柱の五行（今日の気）と、あなたの五行を「通わせる」五行の色にする（四柱推命の通関・生扶の考え方）
+//   同じ → 自分の色 ／ 今日の気が自分を生む → その色 ／ 自分が今日の気を生む（消耗）→ 自分を補う色
+//   自分が今日の気を剋す・今日の気に剋される → 間に入って流れを通す色
+//   3色の並びは日の十二支で回し、同じ五行の日が続いても主役の色が変わる
+//   （旧版は生まれた日の五行だけで決めていて、毎日同じ色だった）
+function getLuckyColor(date) {
+  const me = BIRTH_ELEM.element, day = getDayPillar(date), t = day.element;
+  let elem, why;
+  if(t === me)                 { elem = me; why = `今日の気はあなたと同じ「${t}」。自分の色で勢いに乗る日`; }
+  else if(GOGYO_GEN[t] === me) { elem = t;  why = `今日の「${t}」の気が、あなたの「${me}」を育てる日`; }
+  else if(GOGYO_GEN[me] === t) { elem = me; why = `「${t}」の日は力を使いやすいので、あなたの「${me}」を補う色`; }
+  else { elem = Object.keys(GOGYO_GEN).find(e => (GOGYO_GEN[me] === e && GOGYO_GEN[e] === t) || (GOGYO_GEN[t] === e && GOGYO_GEN[e] === me)); why = `今日の「${t}」とあなたの「${me}」を、間の「${elem}」がつなぐ日`; }
+  const list = LUCKY_COLORS[elem], k = BRANCHES.indexOf(day.branch) % list.length;
+  return { element: elem, why, colors: [...list.slice(k), ...list.slice(0, k)] };
+}
 // ════════════════════════════════════════
 //  テーマカラー（着せ替え）とガラスの透け感
 //    色の役割: gold＝主役の光（ボタン・見出し）／rose＝二番目／violet＝三番目／ink＝背景の夜空
@@ -1469,11 +1488,11 @@ function computeToday() {
   const score      = calcScore(rokuyo, moon, pillar, now);
   const element    = BIRTH_ELEM.element;
   const elemLabel  = BIRTH_ELEM.label;
-  const luckyColors= LUCKY_COLORS[element] || LUCKY_COLORS['金'];
+  const lucky      = getLuckyColor(now), luckyColors = lucky.colors;
   try { themeOnLuckyColors(luckyColors); } catch(e) {}
   return { now, rokuyo, moon, pillar, yearPillar, monthPillar, hourPillar,
            tarot, kyusei, kyuseiInfo, moonSign, ascendant, ziwei, numerology,
-           tsuhenDay, tenchusatsu, score, element, elemLabel, luckyColors,
+           tsuhenDay, tenchusatsu, score, element, elemLabel, luckyColors, luckyWhy: lucky.why,
            lunar: lunarStr, ascPlace: BIRTH_PLACE_LG.label };
 }
 
@@ -1483,7 +1502,7 @@ function computeToday() {
 function updateUI(div) {
   const { now, rokuyo, moon, pillar, yearPillar, monthPillar, hourPillar, tarot, kyusei,
           kyuseiInfo, moonSign, ascendant, ziwei, numerology, tsuhenDay, tenchusatsu,
-          score, element, elemLabel, luckyColors, lunar, ascPlace } = div;
+          score, element, elemLabel, luckyColors, luckyWhy, lunar, ascPlace } = div;
 
 
   const dow = '日月火水木金土'[now.getDay()];
@@ -1576,7 +1595,7 @@ function updateUI(div) {
     </div>`;
 
   const paletteRow = document.getElementById('paletteRow');
-  paletteRow.innerHTML = `<span class="palette-label">ラッキーカラー</span>`;
+  paletteRow.innerHTML = `<span class="palette-label">今日のラッキーカラー</span>`;
   luckyColors.forEach(c => {
     const chip = document.createElement('span');      // 色と名前をひとまとまりにして、名前が1文字ずつ折り返さないようにする
     chip.className = 'palette-chip';
@@ -1587,6 +1606,7 @@ function updateUI(div) {
     chip.appendChild(sw); chip.appendChild(lb);
     paletteRow.appendChild(chip);
   });
+  const why = document.createElement('span'); why.className = 'palette-why'; why.textContent = luckyWhy || ''; paletteRow.appendChild(why);
 
   const tags = [
     { label:`🌿 ${elemLabel}`, color: elemColor },

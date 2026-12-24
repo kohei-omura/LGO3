@@ -1,0 +1,7 @@
+// 占いの計算結果（2020〜2040年の全日）を書き出す。使い方は check_divination.py
+import { createRequire } from 'module'; const { chromium } = createRequire('/')('playwright'); import fs from 'fs';
+const b=await chromium.launch(); const c=await b.newContext({timezoneId:'Asia/Tokyo'}); await c.route('**://*/**',r=>r.request().url().startsWith('http://127')?r.continue():r.abort()); const p=await c.newPage(); await p.goto('http://127.0.0.1:8123/index.html'); await p.waitForTimeout(800);
+const r=await p.evaluate(()=>{const o=[];for(let i=0;i<7671;i++){const d=new Date(2020,0,1+i,12);const l=ASTRO.lunarDate(d),k=getKyuseiDayScore(d),m=getMoonSign(d);o.push([d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),(l.leap?'閏':'')+l.month+'/'+l.day,getRokuyo(d),ASTRO.moonAge(d),getYearPillar(d).pillar,getMonthPillar(d).pillar,getDayPillar(d).pillar,getHourPillar(d).pillar,k.yearBoard,k.monthBoard,k.dayKyusei,m.lon,calcScore(getRokuyo(d),getMoonPhase(ASTRO.moonAge(d)),getDayPillar(d),d),getTarot(d).n,getNumerologyDay(d).universalNum]);}
+ const asc=BIRTH_ASC;return{o,birth:[getYearPillar(BIRTH_DATE).pillar,getMonthPillar(BIRTH_DATE).pillar,getDayPillar(BIRTH_DATE).pillar,BIRTH_KYUSEI,BIRTH_MONTH_KYUSEI,BIRTH_TENCHUSATSU,asc.name,asc.deg,ASTRO.lunarDate(BIRTH_DATE),getMoonSign(new Date(BIRTH_UT_MS)).name],
+ hour:[0,6,12,18,23].map(h=>{const d=new Date(2026,11,25,h);return calcScore(getRokuyo(d),getMoonPhase(ASTRO.moonAge(d)),getDayPillar(d),d)})}});
+fs.writeFileSync(process.argv[2],JSON.stringify(r)); await b.close();

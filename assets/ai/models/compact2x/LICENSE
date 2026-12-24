@@ -1,0 +1,6 @@
+photo.bin
+  2xNomosUni_compact_multijpg_ldl by Philip Hofmann (Phips)
+  https://huggingface.co/Phips/2xNomosUni_compact_multijpg_ldl
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: weights converted to float16 and re-ordered for TensorFlow.js (tools/export_compact2x.py).

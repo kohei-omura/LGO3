@@ -339,7 +339,7 @@
     const files = ['local-gen.js' + VQ, 'local-gen-worker.js' + VQ, 'local-gen-run-worker.js' + VQ, 'local-gen-core.js' + VQ,
                    'ort/ort.webgpu.min.js' + VQ, 'ort/ort-wasm-simd-threaded.asyncify.mjs' + ORT_Q, 'ort/ort-wasm-simd-threaded.asyncify.wasm',
                    ...['M', 'S'].flatMap(t => ['text_encoder', 'unet', 'vae_decoder'].map(c => `graphs/${t}/${c}.onnx${VQ}`)),
-                   'tf.min.js', 'tf-backend-webgpu.min.js', 'upscaler.min.js'];
+                   'tf.min.js', 'tf-backend-webgpu.min.js', 'compact-upscaler.js', 'models/compact2x/photo.bin'];
     await Promise.all(files.map(f => fetch(cfg.assetBase + f).then(r => r.arrayBuffer()).catch(() => null)));
   }
 

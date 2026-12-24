@@ -1,7 +1,7 @@
 // 運気の女神 Lucky Girl Oracle ── Service Worker
 // アプリシェル(HTML/アイコン)をキャッシュしてオフライン起動＆高速再表示。
 // 画像生成API(Pollinations/Horde)など外部オリジンはSWを介さずネットワークへ通す。
-const CACHE = 'lg-oracle-v33';
+const CACHE = 'lg-oracle-v34';
 const FONT_CACHE = 'lg-fonts-v1';   // Google Fonts（更新頻度が低いので別枠で長期保持）
 
 // アプリシェル: 起動に必須のものだけ。スプラッシュ(assets/splash)は
@@ -81,11 +81,12 @@ self.addEventListener('fetch', e => {
 
   // AI超解像のモデル重みは本体側が IndexedDB に保存するので、SWでは二重に持たない
   //   （顔の検出モデル yunet は小さく、オフラインの端末内生成でも使うので SW で持つ）
-  if (url.pathname.includes('/assets/ai/models/') && !url.pathname.includes('/yunet/')) return;
+  if (url.pathname.includes('/assets/ai/models/') && !url.pathname.includes('/yunet/') && !url.pathname.includes('/compact2x/')) return;
 
   // 端末内生成の実行部品（約29MB）は中身が変わらないのでキャッシュ優先。
   // 裏での再取得もしない（stale-while-revalidate だと毎回29MBを取り直してしまう）
-  if (url.pathname.includes('/assets/ai/ort/')) {
+  //   AI超解像のモデル（compact2x・1.2MB）も同じ扱い（中身を変える時はファイル名を変える）
+  if (url.pathname.includes('/assets/ai/ort/') || url.pathname.includes('/compact2x/')) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
       return res;

@@ -339,8 +339,7 @@
   @keyframes ringSpin { to { transform: rotate(360deg); } }
   .header-title { font-size: 1.95rem; letter-spacing: .06em; background-size: 220% 100%;
     background-image: linear-gradient(110deg, var(--gold) 0%, #fff6d8 18%, var(--rose) 40%, var(--violet) 62%, #fff6d8 80%, var(--gold) 100%);
-    animation: titleShine 9s linear infinite; filter: drop-shadow(0 2px 18px rgba(var(--gold-rgb),.35)); }
-  @keyframes titleShine { to { background-position: -220% 0; } }
+    background-position: var(--shine, 0%) 0; /* 光の流れは startTitleShine（毎秒10回）。CSS アニメーションだと毎秒60回の描き直しになる */ filter: drop-shadow(0 2px 18px rgba(var(--gold-rgb),.35)); }
   .header-subtitle { text-shadow: 0 0 12px rgba(var(--gold-rgb),.6); }
   .header-date { color: rgba(255,255,255,.72); }
 
@@ -374,34 +373,33 @@
   }
   .div-item { border-radius: 14px; }
   .custom-input::placeholder, .free-textarea::placeholder { color: rgba(255,255,255,.4); }
-  .lucky-tag { background: rgba(255,255,255,.06); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .lucky-tag { background: rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
   .tab-row { border-radius: 18px; padding: 4px; gap: 4px; }
   .tab-btn { border-radius: 14px; color: rgba(255,255,255,.7); }
   .tab-btn.active { background: linear-gradient(135deg, rgba(var(--violet-rgb),.45), rgba(var(--rose-rgb),.32)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px -8px rgba(var(--violet-rgb),.8); }
 
   /* ── ボタン: 再生成（生成する）は光る金のボタン、他はガラス ── */
-  .btn { border-radius: 14px; position: relative; overflow: hidden; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+  .btn { border-radius: 14px; position: relative; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
   .btn-regen, .btn-regen:hover {
     background: linear-gradient(135deg, var(--gold) 0%, var(--rose) 55%, var(--violet) 100%); border: 1px solid rgba(255,255,255,.45); color: #1b1030; font-weight: 800;
     box-shadow: 0 10px 28px -10px rgba(var(--rose-rgb),.9), 0 0 22px -6px rgba(var(--gold-rgb),.7), inset 0 1px 0 rgba(255,255,255,.6); }
-  .btn-regen::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-18deg); animation: sheen 4.5s ease-in-out 1.5s infinite; }
-  @keyframes sheen { 0% { left: -60%; } 30%, 100% { left: 130%; } }
+  .btn-regen::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-160%) skewX(-18deg); animation: sheen 4.5s ease-in-out 1.5s infinite; }
+  @keyframes sheen { 0% { transform: translateX(-160%) skewX(-18deg); } 30%, 100% { transform: translateX(330%) skewX(-18deg); } }
   .btn-regen:disabled::after { animation: none; display: none; }
   .btn-dl, .btn-share, .btn-var, .btn-dl:hover, .btn-share:hover {
     background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 1px solid rgba(var(--gold-rgb),.4); color: var(--gold); }
   .btn-var { border-color: rgba(var(--violet-rgb),.45); color: #fff; }
-  .settings-toggle-btn { background: rgba(255,255,255,.07); border-color: var(--edge); color: rgba(255,255,255,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .quality-badge { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .settings-toggle-btn { background: rgba(255,255,255,.07); border-color: var(--edge); color: rgba(255,255,255,.8); }
   .hist-item { border-radius: 16px; border-color: var(--edge); box-shadow: 0 12px 28px -18px rgba(0,0,0,.8), 0 0 0 1px rgba(var(--gold-rgb),.06); }
   .toast { background: rgba(var(--ink-rgb),.72); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
 
   /* 画像が出たら、カードのふちに開運のオーラがゆっくり脈打つ */
-  .image-card:has(.main-image.loaded) { animation: fadeUp .6s ease both, aura 7s ease-in-out 1s infinite; }
-  @keyframes aura {
-    0%, 100% { box-shadow: 0 24px 60px -30px rgba(0,0,0,.7), 0 0 36px -16px rgba(var(--gold-rgb),.35), inset 0 1px 0 rgba(255,255,255,.32); }
-    50%      { box-shadow: 0 24px 60px -30px rgba(0,0,0,.7), 0 0 60px -10px rgba(var(--rose-rgb),.45), inset 0 1px 0 rgba(255,255,255,.32); }
-  }
+  /*   影そのものを動かすと毎秒数十回の描き直しになるので、光の縁を重ねて濃さだけを動かす（GPU だけで済む） */
+  .image-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; opacity: 0;
+    box-shadow: inset 0 0 0 1.5px rgba(var(--gold-rgb),.6), inset 0 0 26px rgba(var(--rose-rgb),.45); }
+  .image-card:has(.main-image.loaded)::after { animation: aura 7s ease-in-out 1s infinite; }
+  @keyframes aura { 0%, 100% { opacity: .15; } 50% { opacity: .85; } }
 
   /* ── 着せ替え（テーマカラー）の選択欄 ── */
   .theme-btn { position: absolute; top: 14px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--edge);
@@ -418,8 +416,24 @@
   .glass-row { display: flex; gap: 8px; }
   .glass-row .quality-btn { padding: 8px 4px; }
   /* AI超解像の間は背景・見出しの動きを止める（iPhone の GPU を超解像に回す） */
+  body.zoom-open::before, body.zoom-open .aurora, body.zoom-open .stars, body.zoom-open .stars::before, body.zoom-open .stars::after, body.zoom-open header::before, body.zoom-open header::after, body.zoom-open .btn-regen::after, body.zoom-open .image-card::after,
   body.sr-busy::before, body.sr-busy .aurora, body.sr-busy .stars, body.sr-busy .stars::before, body.sr-busy .stars::after,
-  body.sr-busy header::before, body.sr-busy header::after, body.sr-busy .header-title, body.sr-busy .btn-regen::after, body.sr-busy .image-card { animation-play-state: paused !important; }
+  body.sr-busy header::before, body.sr-busy header::after, body.sr-busy .btn-regen::after, body.sr-busy .image-card::after { animation-play-state: paused !important; }
+
+  /* ── 全画面で見る画面（ピンチ・ダブルタップで拡大） ── */
+  .main-image.loaded, .modal-img { cursor: zoom-in; }
+  .zoom-hint { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(var(--ink-rgb),.55); color: #fff; display: none; place-items: center; cursor: pointer; z-index: 2; box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+  .main-image.loaded ~ .zoom-hint { display: grid; }
+  .loading-overlay:not(.hidden) ~ .zoom-hint { display: none; }
+  .zoom-view { display: none; position: fixed; inset: 0; z-index: 140; background: var(--ink); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .zoom-view.open { display: block; }
+  .zoom-view img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; -webkit-user-drag: none; -webkit-touch-callout: none; }
+  .zoom-view .zoom-before { display: none; }
+  .zoom-view.comparing .zoom-before { display: block; }
+  .zoom-bar { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+  .zoom-bar button, .zoom-close { pointer-events: auto; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.28); background: rgba(var(--ink-rgb),.72); color: #fff; font: 700 .78rem/1 'Noto Sans JP', sans-serif; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .zoom-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; padding: 0; font-size: 1.1rem; }
+  .zoom-info { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 18px; font-size: .72rem; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 4px #000; }
   /* 動きを減らす設定の時は、アニメーションを止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -467,6 +481,7 @@
         <div class="error-icon">🌙</div>
         <div class="error-msg">星の導きが届きませんでした<br><small style="color:var(--muted)">「再生成」を押してください</small></div>
       </div>
+      <button class="zoom-hint" type="button" onclick="openZoom(document.getElementById('mainImg').src, true)" aria-label="画像を大きく見る"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 8v5M8 10.5h5"/></svg></button>
     </div>
 
     <div class="quality-badge" id="qualityBadge" style="display:none"></div>
@@ -574,7 +589,8 @@
     <button id="aiSrBtn" class="quality-btn" onclick="setAiSrEnabled(!getAiSrEnabled())" style="width:100%;margin-bottom:6px">🧠 AI超解像（端末内）：ON</button>
     <div class="settings-hint" style="margin-bottom:8px">
       🤗 <strong style="color:var(--gold)">FLUX.1</strong>（最新世代の高精細モデル）を Hugging Face の無料GPUで生成します。APIキー・クレジットは不要です。1日の無料GPU枠を使い切ると、自動で Pollinations／Horde に切り替わります（時間をおくと回復します）。<br>
-      🧠 生成後の画像を、この端末のGPUで <strong style="color:var(--gold)">Real-CUGAN／Real-ESRGAN</strong> によりAI超解像し、線・瞳・髪の細部を復元します。通信・クレジットは不要です（初回だけモデル約2〜3MBを読み込みます）。
+      🧠 生成後の画像を、この端末のGPUで <strong style="color:var(--gold)">写真・イラスト両対応の超解像AI</strong> によりAI超解像し、線・瞳・髪の細部を復元します。通信・クレジットは不要です（初回だけモデル約1.2MBを読み込みます）。<br>
+      <span style="opacity:.75">モデル: 2xNomosUni（Philip Hofmann・CC BY 4.0）</span>
     </div>
     <input class="settings-input" id="hfTokenInput" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="hf_... （任意：Hugging Face の無料トークン）" value="">
     <div class="settings-hint" style="margin-bottom:6px">
@@ -653,6 +669,17 @@
 
 </div>
 
+<div class="zoom-view" id="zoomView" role="dialog" aria-modal="true" aria-label="画像を大きく見る">
+  <img id="zoomImg" alt="大きく表示した画像" draggable="false">
+  <img class="zoom-before" id="zoomBefore" alt="AI仕上げ前の画像" draggable="false">
+  <div class="zoom-info" id="zoomInfo"></div>
+  <button class="zoom-close" id="zoomClose" type="button" onclick="closeZoom()" aria-label="閉じる">✕</button>
+  <div class="zoom-bar">
+    <button type="button" onclick="zoomFit()">全体</button>
+    <button type="button" onclick="zoomActual()">等倍</button>
+    <button type="button" id="zoomCompare" style="display:none">押している間 AI仕上げ前</button>
+  </div>
+</div>
 <div class="modal-overlay" id="histModal" onclick="closeModal(event)">
   <div class="modal-inner">
     <img class="modal-img" id="modalImg" alt="履歴の画像" decoding="async">
@@ -2497,21 +2524,16 @@ async function hfGenerate(pd, seed, quality, opt) {
 }
 
 /* ════════════════════════════════════════════════════════════
-   端末内 AI 超解像（Real-CUGAN / Real-ESRGAN・TensorFlow.js）
-     通信もクレジットも不要。WebGPU → WebGL の順に GPU で推論する。
-     従来のバイキュービック拡大＋アンシャープは輪郭がにじみ縁取りが出ていたが、
-     学習済みモデルで線・瞳・髪の細部を復元する。
-     モデルは初回のみ取得し IndexedDB に保存（2回目以降はオフラインでも動作）。
-       anime  … Real-CUGAN 2x(高画質) / Real-ESRGAN animevideov3 4x
-       real   … Real-ESRGAN general-x4v3
+   端末内 AI 超解像（2倍・Real-ESRGAN Compact 構造・TensorFlow.js）
+     通信もクレジットも不要。WebGPU → WebGL の順に GPU で推論する（assets/ai/compact-upscaler.js）。
+     モデルは写真調・アニメ調で共通（2xNomosUni compact・約1.2MB）。元の画像を縮めずにそのまま2倍にし、
+     端末内生成（448×640）のように小さい画像は2回かける。最後に目標の大きさへそろえ、ごく軽く鮮明化する。
+     本物の写真8枚・アニメ絵8枚で、旧方式（Real-ESRGAN 4x / Real-CUGAN）より元画像に近いことを確認（assets/ai/README.md）
    ════════════════════════════════════════════════════════════ */
-const AI_SR_MODELS = {
-  cugan2x:   { cfg:{ modelType:'realcugan',  scale:2, denoise:'conservative' }, scale:2, label:'Real-CUGAN 2x' },
-  anime4x:   { cfg:{ modelType:'realesrgan', model:'anime_fast' },              scale:4, label:'Real-ESRGAN anime 4x' },
-  general4x: { cfg:{ modelType:'realesrgan', model:'general_fast' },            scale:4, label:'Real-ESRGAN 4x' },
-};
-const AI_SR_MAX_OUT_PX = 12e6;    // 出力の上限画素（iPhone のメモリ保護）
-const AI_SR_TIMEOUT_MS = 120000;
+const AI_SR_MODEL = { url: 'assets/ai/models/compact2x/photo.bin', label: '2xNomosUni' };
+const AI_SR_MAX_OUT_PX = 12e6;    // 出力の上限画素（iPhone のメモリ・キャンバスの上限の保護）
+const AI_SR_TIMEOUT_MS = 180000;
+const SR_SHARPEN = { real: .15, anime: .08 };
 
 function getAiSrEnabled() { try { return localStorage.getItem('lg_aisr') !== '0'; } catch(e) { return true; } }
 function setAiSrEnabled(on) {
@@ -2525,35 +2547,21 @@ function upscaleTargetH(quality, ai) {
   if(quality === 'balanced') return ai ? 2304 : 1536;   // AI超解像が使える時はバランスも 1.5 倍まで（拡大しても粗くならないように）
   return 0;                                // fast = 等倍
 }
-// どのモデルで何倍にするか。不要/不可なら null
+// 何回かけるか・入力を縮めるか。不要/不可なら null
 function planAiSR(style, srcW, srcH, quality) {
   if(!getAiSrEnabled() || !AI_SR.available()) return null;
   const target = upscaleTargetH(quality, true);
   if(!target || srcH >= target * 0.95) return null;
   const need = target / srcH;
-  let key;
-  if(style === 'real') {
-    // 写真調も、元が高解像度（FLUX 1024×1536 など）でも必ず AI で仕上げる（旧版は 2.2 倍以下を通常の拡大にしていて、拡大すると粗かった）。
-    //   4 倍モデルの出力が上限を超える分は、下の inScale で入力を縮めてから推論し、目標の大きさへ縮めて仕上げる
-    key = 'general4x';
-  } else {
-    // 高画質かつ2倍以内 → 最も綺麗な Real-CUGAN。それ以外は軽量な Real-ESRGAN anime 4x
-    key = (quality === 'hq' && need <= 2) ? 'cugan2x' : 'anime4x';
-  }
-  const m = AI_SR_MODELS[key];
-  // 出力が大きすぎる時は入力を縮めてから推論（メモリ保護）
-  let inScale = 1;
-  const outPx = srcW * srcH * m.scale * m.scale;
-  if(outPx > AI_SR_MAX_OUT_PX) inScale = Math.sqrt(AI_SR_MAX_OUT_PX / outPx);
-  // 写真調で元が大きい時（3倍未満）は、4倍の出力がちょうど目標の高さになるまで入力を縮める（計算量が約半分・iPhone の制限時間内に収める）。
-  //   細部は仕上げで元画像を混ぜて戻す（srFinish）
-  if(style === 'real' && need < 3) inScale = Math.min(inScale, target / (srcH * m.scale));
-  return { key, model: m, inScale, target, need };
+  const passes = need > 2.2 ? 2 : 1;
+  // 出力が上限を超える時だけ、入力を縮めてから推論する（1024×1536 や 448×640 では縮めない）
+  const outPx = srcW * srcH * Math.pow(4, passes);
+  const inScale = outPx > AI_SR_MAX_OUT_PX ? Math.sqrt(AI_SR_MAX_OUT_PX / outPx) : 1;
+  return { model: AI_SR_MODEL, style: style === 'real' ? 'real' : 'anime', passes, inScale, target, need };
 }
 
 const AI_SR = (() => {
-  let ready = null, backend = null;
-  const ups = {};
+  let ready = null, backend = null, up = null;
   const loadScript = src => new Promise((res, rej) => {
     const s = document.createElement('script');
     s.src = src; s.async = true; s.onload = res; s.onerror = () => rej(new Error('読み込み失敗: ' + src));
@@ -2570,35 +2578,34 @@ const AI_SR = (() => {
         } catch(e) { console.warn('[LGO] WebGPU不可→WebGL', e); }
       }
       if(backend === 'webgl') await tf.setBackend('webgl');
-      if(typeof WebUpscaler === 'undefined') await loadScript('assets/ai/upscaler.min.js');
+      await tf.ready();
+      if(typeof CompactUpscaler === 'undefined') await loadScript('assets/ai/compact-upscaler.js');
+      // 旧方式（〜21c）が IndexedDB に保存していたモデルは使わないので片付ける
+      try { if(lsGet('lg_sr_oldmodels') !== '0') { indexedDB.deleteDatabase('tensorflowjs'); lsSet('lg_sr_oldmodels', '0'); } } catch(e) {}
       return backend;
     })().catch(e => { ready = null; throw e; });
     return ready;
   }
-  async function get(key, forceWebGL) {
-    const be = await init(forceWebGL);
-    const id = key + '@' + be;
-    if(!ups[id]) ups[id] = new WebUpscaler({ ...AI_SR_MODELS[key].cfg, backend: be,
-      modelBaseUrl: 'assets/ai/models', tileSize: 64, overlap: 12 });
-    return ups[id];
-  }
-  async function run(key, imageData, opt) {
+  // imageData → 2倍の canvas
+  async function run(imageData, opt) {
+    const go = async force => { await init(force); if(!up) up = new CompactUpscaler({ url: AI_SR_MODEL.url }); return up.upscaleToCanvas(imageData, opt); };
     try {
-      return await (await get(key)).upscaleImageData(imageData, opt);
+      return await go(false);
     } catch(e) {
       if(e && e.name === 'AbortError') throw e;
       if(backend !== 'webgpu') throw e;
       console.warn('[LGO] WebGPU推論失敗→WebGLで再試行', e);
-      return (await get(key, true)).upscaleImageData(imageData, opt);
+      if(up) { try { up.dispose(); } catch(e2) {} up = null; }
+      return go(true);
     }
   }
   // 確保した GPU メモリを手放す。tfjs は使い終わったバッファを再利用のため溜めたままにするので、
   //   放っておくと同じ画面での次の端末内生成で、その分だけページのメモリ上限（iPhone は 2048MB）に近づく。
-  //   モデルは次に使う時に IndexedDB から読み直す。戻り値は解放したバイト数（分からなければ 0）
+  //   モデルは次に使う時に読み直す（保存済みなので通信しない）。戻り値は解放したバイト数（分からなければ 0）
   function release() {
     let freed = 0;
     try {
-      for(const k of Object.keys(ups)) { try { ups[k].dispose(); } catch(e){} delete ups[k]; }
+      if(up) { try { up.dispose(); } catch(e){} up = null; }
       if(typeof tf !== 'undefined' && tf.getBackend && tf.getBackend()) {
         const b = tf.backend();
         for(const m of [b.bufferManager, b.textureManager]) {
@@ -2617,57 +2624,29 @@ const AI_SR = (() => {
 
 // <img>/canvas を AI 超解像し、長辺 plan.target に合わせた canvas を返す
 async function aiUpscaleCanvas(srcEl, plan, opt) {
+  opt = opt || {};
   const sw = srcEl.naturalWidth || srcEl.width, sh = srcEl.naturalHeight || srcEl.height;
-  const iw = Math.max(16, Math.round(sw * plan.inScale)), ih = Math.max(16, Math.round(sh * plan.inScale));
-  const inCv = document.createElement('canvas'); inCv.width = iw; inCv.height = ih;
-  const ictx = inCv.getContext('2d', { willReadFrequently: true });
-  ictx.imageSmoothingEnabled = true; ictx.imageSmoothingQuality = 'high';
-  ictx.drawImage(srcEl, 0, 0, iw, ih);
-  const out = await AI_SR.run(plan.key, ictx.getImageData(0, 0, iw, ih), opt);
-  const big = document.createElement('canvas'); big.width = out.width; big.height = out.height;
-  big.getContext('2d').putImageData(out, 0, 0);
-  if(Math.abs(out.height - plan.target) < 2) return srFinish(big, srcEl, plan);
-  // 目標サイズへ高品質リサンプル（縮小時は2段に分けてモアレを防ぐ＝超解像の余剰分をスーパーサンプリング）
-  let cur = big;
-  while(cur.height > plan.target * 2) {
-    const h = Math.round(cur.height / 2), w = Math.round(cur.width / 2);
+  const draw = (el, w, h) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(cur, 0, 0, w, h); cur = c;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(el, 0, 0, w, h); return c;
+  };
+  let cur = draw(srcEl, Math.max(16, Math.round(sw * plan.inScale)), Math.max(16, Math.round(sh * plan.inScale)));
+  // 進み具合: 2回目は1回目の4倍の画素なので 1:4 で割り振る
+  const total = plan.passes === 2 ? 5 : 1; let base = 0;
+  for(let p = 0; p < plan.passes; p++) {
+    const share = p ? 4 : 1, b0 = base;
+    const next = await AI_SR.run(cur.getContext('2d').getImageData(0, 0, cur.width, cur.height), {
+      signal: opt.signal, onProgress: pct => { if(opt.onProgress) opt.onProgress((b0 * 100 + pct * share) / total); } });
+    cur.width = cur.height = 0;                    // 使い終わったキャンバスのメモリをすぐ返す（iPhone）
+    cur = next; base += share;
   }
-  const fw = Math.round(cur.width * plan.target / cur.height);
-  const fin = document.createElement('canvas'); fin.width = fw; fin.height = plan.target;
-  const fx = fin.getContext('2d'); fx.imageSmoothingEnabled = true; fx.imageSmoothingQuality = 'high';
-  fx.drawImage(cur, 0, 0, fw, plan.target);
-  return srFinish(fin, srcEl, plan);
-}
-
-// 写真調の仕上げ。Real-ESRGAN だけだと肌や背景が油絵のように塗りつぶされ、縞も出る。
-//   元画像を滑らかに拡大したものを 65% 混ぜて質感を戻し、ごく弱い粒子（輝度のみ）を足す。
-//   PC で比較し、AI拡大のみ／AIなし（目元がギザギザ）より自然だった方式。
-//   45% だと竹・草の葉の輪郭が線画のように浮いた（実機 21b）。65% で線が目立たなくなり、80% だとぼやける（PC で比較）
-const SR_REAL_MIX = 0.65, SR_REAL_MIX_HIRES = 0.4, SR_REAL_GRAIN = 3;
-function srFinish(cv, srcEl, plan) {
-  if(plan.key !== 'general4x') return cv;
-  try {
-    const x = cv.getContext('2d', { willReadFrequently: true });
-    // 元が十分大きい時（拡大が 3 倍未満＝FLUX など）は元の細部がきれいなので、AI の仕上げを多めに使う
-    const mix = plan.need && plan.need < 3 ? SR_REAL_MIX_HIRES : SR_REAL_MIX;
-    x.save(); x.globalAlpha = mix; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(srcEl, 0, 0, cv.width, cv.height); x.restore();
-    const W = cv.width, H = cv.height, band = 256;            // 帯ごとに処理して一時メモリを抑える
-    let r = 0x9e3779b9 ^ (W * 31 + H);
-    for(let y0 = 0; y0 < H; y0 += band) {
-      const h = Math.min(band, H - y0), im = x.getImageData(0, y0, W, h), d = im.data;
-      for(let i = 0; i < d.length; i += 4) {
-        r ^= r << 13; r ^= r >>> 17; r ^= r << 5;              // xorshift32
-        const n = (((r & 255) + ((r >>> 8) & 255) + ((r >>> 16) & 255)) / 382.5 - 1) * SR_REAL_GRAIN * 3;   // 標準偏差 ≒ SR_REAL_GRAIN
-        d[i] += n; d[i + 1] += n; d[i + 2] += n;                // Uint8Clamped なので範囲外は自動で丸まる
-      }
-      x.putImageData(im, 0, y0);
-    }
-  } catch(e) { console.warn('[LGO] 写真調の仕上げを省略:', e); }
-  return cv;
+  if(Math.abs(cur.height - plan.target) >= 2) {    // 目標サイズへ高品質リサンプル
+    const fin = draw(cur, Math.round(cur.width * plan.target / cur.height), plan.target);
+    cur.width = cur.height = 0; cur = fin;
+  }
+  sharpenCanvas(cur.getContext('2d'), cur.width, cur.height, SR_SHARPEN[plan.style] || .1);
+  return cur;
 }
 
 // キー付き取得: <img>はAuthorizationヘッダーを送れないため fetch+Bearer で認証する。
@@ -3042,7 +3021,7 @@ function finishWithImage(src, winner, promptData, token) {
     if(token !== GEN_TOKEN) return;
     if(!blob) { show(src, thumb, winner, null); return; }
     show(URL.createObjectURL(blob), thumb, winner, blob);
-    if(plan) runAiEnhance(off, plan, { token, histId, encode, quality });
+    if(plan) runAiEnhance(off, plan, { token, histId, encode, quality, before: blob });
   };
   off.onerror = () => {
     if(token !== GEN_TOKEN) return;
@@ -3104,7 +3083,9 @@ async function runAiEnhance(off, plan, ctx) {
     const url = URL.createObjectURL(blob);
     setMainImageUrl(url);
     prepareSaveData(blob);
+    setSrBefore(url, ctx.before);                 // 全画面表示の「AI仕上げ前」
     document.getElementById('mainImg').src = url;
+    zoomSwap(url);
   };
   try {
     const cv = await aiUpscaleCanvas(off, plan, {
@@ -3223,6 +3204,7 @@ function generateImage(promptData, seed) {
 
   stopAll();
   resetHordeJob();
+  setSrBefore(null);
   _clearVariations(); // 新規生成のたびに前回のバリエーション（サムネ・objURL）を破棄
   _lastSeed = seed;   // この画像の実シードを保持（バリエーションはこれを基準にするので毎回変わる）
   loading.classList.remove('hidden');
@@ -4148,6 +4130,104 @@ async function localRemove() {
 }
 
 // ════════════════════════════════════════
+//  全画面で見る（ピンチ・ダブルタップ・ホイールで拡大、ドラッグで移動、AI仕上げ前との見比べ）
+//    倍率は「画像の1画素＝画面の1画素」を 100%（等倍）とする
+//    拡大は transform の縮尺ではなく画像の幅・高さで行う（Safari は縮尺で拡大すると粗いまま引き伸ばすことがある）
+// ════════════════════════════════════════
+const _zoom = { s: 1, x: 0, y: 0, fit: 1, w: 0, h: 0, main: false, ptr: new Map(), last: null, tap: 0, moved: false };
+let _srBefore = null;        // { url: AI仕上げ後のURL, before: 仕上げ前のURL }（表示中の1枚だけ持つ）
+function setSrBefore(afterUrl, blob) {
+  if(_srBefore) { try { URL.revokeObjectURL(_srBefore.before); } catch(e) {} }
+  _srBefore = blob ? { url: afterUrl, before: URL.createObjectURL(blob) } : null;
+}
+const zoomEl = id => document.getElementById(id);
+function openZoom(src, isMain) {
+  if(!src) return;
+  const v = zoomEl('zoomView'), img = zoomEl('zoomImg'), z = _zoom;
+  z.main = !!isMain; z.ptr.clear(); z.last = null; z.tap = 0;
+  img.onload = () => {
+    z.w = img.naturalWidth; z.h = img.naturalHeight;
+    z.fit = Math.min(innerWidth / z.w, innerHeight / z.h);
+    if(!v.classList.contains('open')) { v.classList.add('open'); document.body.classList.add('zoom-open'); zoomEl('zoomClose').focus({ preventScroll: true }); }
+    const has = z.main && _srBefore && _srBefore.url === img.src;
+    zoomEl('zoomCompare').style.display = has ? '' : 'none';
+    if(has) zoomEl('zoomBefore').src = _srBefore.before; else zoomEl('zoomBefore').removeAttribute('src');
+    zoomFit();
+  };
+  img.onerror = () => showToast('画像を開けませんでした');
+  img.src = src;
+}
+function closeZoom() {
+  const v = zoomEl('zoomView'); if(!v.classList.contains('open')) return;
+  v.classList.remove('open', 'comparing'); document.body.classList.remove('zoom-open');
+  zoomEl('zoomImg').onload = null; zoomEl('zoomImg').removeAttribute('src'); zoomEl('zoomBefore').removeAttribute('src');
+}
+// 画面を開いている間に AI の仕上げが終わったら、見ている位置のまま差し替える
+function zoomSwap(url) {
+  const v = zoomEl('zoomView'), z = _zoom; if(!z.main || !v.classList.contains('open')) return;
+  const keep = { cx: (innerWidth / 2 - z.x) / (z.w * z.s), cy: (innerHeight / 2 - z.y) / (z.h * z.s), rel: z.s / z.fit };
+  const img = zoomEl('zoomImg'), on = img.onload;
+  img.onload = () => { on && on(); z.s = z.fit * keep.rel; z.x = innerWidth / 2 - keep.cx * z.w * z.s; z.y = innerHeight / 2 - keep.cy * z.h * z.s; zoomDraw(); img.onload = on; };
+  img.src = url;
+}
+const zoomMax = () => Math.max(_zoom.fit * 4, 3 / (devicePixelRatio || 1));
+function zoomDraw() {
+  const z = _zoom, w = z.w * z.s, h = z.h * z.s;
+  z.x = w <= innerWidth  ? (innerWidth - w) / 2  : Math.min(0, Math.max(innerWidth - w, z.x));     // 画面の外に逃がさない
+  z.y = h <= innerHeight ? (innerHeight - h) / 2 : Math.min(0, Math.max(innerHeight - h, z.y));
+  for(const id of ['zoomImg', 'zoomBefore']) { const st = zoomEl(id).style; st.width = w + 'px'; st.height = h + 'px'; st.transform = `translate(${z.x}px,${z.y}px)`; }
+  zoomEl('zoomInfo').textContent = `${z.w}×${z.h}・${Math.round(z.s * (devicePixelRatio || 1) * 100)}%`;
+}
+function zoomFit() { _zoom.s = _zoom.fit; _zoom.x = _zoom.y = 0; zoomDraw(); }
+function zoomAt(s, cx, cy) {                     // (cx, cy) の下にある点を動かさずに倍率を変える
+  const z = _zoom, n = Math.min(zoomMax(), Math.max(z.fit, s)), k = n / z.s;
+  z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = n; zoomDraw();
+}
+function zoomActual() { zoomAt(1 / (devicePixelRatio || 1), innerWidth / 2, innerHeight * .4); }
+function initZoom() {
+  const v = zoomEl('zoomView'), z = _zoom;
+  zoomEl('mainImg').addEventListener('click', () => { const m = zoomEl('mainImg'); if(m.classList.contains('loaded')) openZoom(m.src, true); });
+  zoomEl('modalImg').addEventListener('click', () => openZoom(zoomEl('modalImg').src, false));
+  const state = () => { const p = [...z.ptr.values()]; return p.length < 2 ? { x: p[0].x, y: p[0].y, d: 0 } : { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; };
+  v.addEventListener('pointerdown', e => {
+    if(e.target.closest('button')) return;
+    e.preventDefault(); try { v.setPointerCapture(e.pointerId); } catch(_) {}
+    if(!z.ptr.size) z.moved = false;
+    z.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if(z.ptr.size > 1) z.moved = true; z.last = state();
+  });
+  v.addEventListener('pointermove', e => {
+    if(!z.ptr.has(e.pointerId)) return;
+    z.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const n = state(), l = z.last; if(Math.hypot(n.x - l.x, n.y - l.y) > 3) z.moved = true;
+    if(!z.moved) return;
+    z.x += n.x - l.x; z.y += n.y - l.y;
+    if(l.d && n.d) zoomAt(z.s * n.d / l.d, n.x, n.y); else zoomDraw();
+    z.last = n;
+  });
+  const up = e => {
+    if(!z.ptr.delete(e.pointerId)) return;
+    if(z.ptr.size) { z.last = state(); return; }
+    if(z.moved || e.type === 'pointercancel') { z.tap = 0; return; }
+    const now = performance.now();               // 2回続けてタップ → 等倍 ⇔ 全体
+    if(now - z.tap < 320) { z.tap = 0; if(z.s > z.fit * 1.05) zoomFit(); else zoomAt(Math.max(1 / (devicePixelRatio || 1), z.fit * 2.2), e.clientX, e.clientY); } else z.tap = now;
+  };
+  v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+  v.addEventListener('wheel', e => { e.preventDefault(); zoomAt(z.s * Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); }, { passive: false });
+  // 素早くなぞった直後のタップは、ブラウザが「動きを止める操作」とみなして click を出さないことがある。
+  //   指を離した時に直接反応させ、あとから来る click は止める（閉じた後ろの🎨などが押されるのも防ぐ）
+  for(const b of v.querySelectorAll('button:not(#zoomCompare)')) b.addEventListener('touchend', e => {
+    e.preventDefault(); const t = e.changedTouches[0], r = b.getBoundingClientRect();
+    if(t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) b.click();
+  });
+  const cmp = zoomEl('zoomCompare'), hold = on => ev => { ev.preventDefault(); v.classList.toggle('comparing', on); };
+  cmp.addEventListener('pointerdown', hold(true)); for(const t of ['pointerup', 'pointercancel', 'pointerleave']) cmp.addEventListener(t, hold(false));
+  cmp.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('resize', () => { if(!v.classList.contains('open') || !z.w) return; const was = z.s <= z.fit * 1.01; z.fit = Math.min(innerWidth / z.w, innerHeight / z.h); if(was || z.s < z.fit) zoomFit(); else zoomDraw(); });
+  // 閉じるキーは一番手前のこの画面だけに効かせる（後ろの履歴の窓まで閉じない）
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && v.classList.contains('open')) { e.stopImmediatePropagation(); closeZoom(); } }, true);
+}
+
+// ════════════════════════════════════════
 //  MODAL
 // ════════════════════════════════════════
 let _modalSave = null;
@@ -4202,7 +4282,20 @@ function refreshDivination() {
   }
 }
 
+// 見出しの金文字に光を流す。毎秒10回だけ動かし、見えていない時・AI超解像中・全画面表示中・動きを減らす設定では止める
+function startTitleShine() {
+  const el = document.querySelector('.header-title');
+  if(!el || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let on = true, pos = 0;
+  new IntersectionObserver(es => { on = es[es.length - 1].isIntersecting; }).observe(el);
+  setInterval(() => {
+    if(!on || document.hidden || document.body.classList.contains('sr-busy') || document.body.classList.contains('zoom-open')) return;
+    pos = (pos + 2.2) % 183.3334;                    // 背景の幅は 220% なので、1周 = 220/(220-100)*100 = 183.3%
+    el.style.setProperty('--shine', pos.toFixed(2) + '%');
+  }, 100);
+}
 async function init() {
+  startTitleShine(); initZoom();
   try { applyTheme(); } catch(e) { console.warn('[LGO] テーマの適用に失敗:', e); }   // テーマカラー・透け感（設定の表示もそろえる）
   initStyleUI();
   setImgQuality(getImgQuality());

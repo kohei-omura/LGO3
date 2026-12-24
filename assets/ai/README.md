@@ -3,13 +3,10 @@
 | ファイル | 由来 | ライセンス |
 | --- | --- | --- |
 | `tf.min.js` | @tensorflow/tfjs 4.22.0 `dist/tf.es2017.min.js` | Apache-2.0 |
+| `compact-upscaler.js` | 2倍 AI 超解像の実行部品（自作。タイル256・余白18で継ぎ目なし） | — |
+| `models/compact2x/photo.bin` | 2xNomosUni_compact_multijpg_ldl（Philip Hofmann）を float16 に変換（`tools/export_compact2x.py`） | CC BY 4.0（`models/compact2x/LICENSE`） |
 | `tf-backend-webgpu.min.js` | @tensorflow/tfjs-backend-webgpu 4.22.0 | Apache-2.0 |
-| `upscaler.min.js` | @plotdb/upscaler 0.0.5（タイル分割・継ぎ目ブレンド・IndexedDBキャッシュ） | ISC |
-| `models/realcugan/2x-conservative-64` | Real-CUGAN up2x-latest-conservative（bilibili） | MIT（`models/realcugan/LICENSE`） |
-| `models/realesrgan/anime_fast-64` | Real-ESRGAN realesr-animevideov3（Xintao Wang） | BSD-3-Clause（`models/realesrgan/LICENSE`） |
-| `models/realesrgan/general_fast-64` | Real-ESRGAN realesr-general-x4v3 + wdn-x4v3 | BSD-3-Clause（`models/realesrgan/LICENSE`） |
 
-モデルは公式 PyTorch 重みを TF.js（float16, 64×64 タイル）に変換したもので、@plotdb/upscaler の npm パッケージに同梱されているものをそのまま使っています。
 
 ## 端末内（オフライン）画像生成
 
@@ -314,3 +311,25 @@ PC（1つ分・同じ運気の指示文・3通り）: 3通りとも大人の女�
 写真調: 顔の幅 32px（7%）で描き直しなし・裾から靴先まで入った全身（185秒）。アニメ調: 1回目が全身から遠く描き直し、
 2回目（顔 41px・9.2%）は白い靴まで入った全身（394秒）。ただし記録が 80 行を超えて途中の行（描き直しの理由）が消えていたので、
 専用画面の記録は 160 行まで・進み具合は 20% ごとにし、消す時は進み具合の行から消すようにした。
+
+### AI超高画質化の作り直し（2026-12-25）
+直前の版（fe808a0）は、写真調の大きい画像を「半分に縮めて → 4倍モデル」にしていて、普通の拡大より元画像から遠くなっていた（実装時に数値で確かめていなかった）。
+2倍モデルを縮めずに使う方式へ変えた。評価: 元画像を半分に縮めたものを各方式で2倍に戻し、元と比べる。PSNR は大きいほど、LPIPS（見た目の違い）は小さいほど良い。
+
+| 方式（写真 Kodak 8枚） | PSNR | LPIPS | JPEG 90% から: PSNR | LPIPS |
+| --- | --- | --- | --- | --- |
+| 普通の拡大（バイキュービック） | 29.31 | 0.197 | 28.41 | 0.257 |
+| 直前の版（0.5倍に縮小 → Real-ESRGAN 4x ＋ 元40%） | 26.18 | 0.250 | — | — |
+| 新: 2xNomosUni ＋ 鮮明化 0.15 | 29.51 | 0.069 | 28.52 | 0.093 |
+
+| 方式（アニメ絵 8枚） | PSNR | LPIPS | JPEG 90% から: PSNR | LPIPS |
+| --- | --- | --- | --- | --- |
+| 旧: Real-CUGAN 2x | 31.20 | 0.059 | 31.00 | 0.062 |
+| 旧: Real-ESRGAN anime 4x | 30.69 | 0.066 | 30.64 | 0.068 |
+| 新: 2xNomosUni（鮮明化なし） | 32.83 | 0.043 | 32.17 | 0.048 |
+| 新: 2xNomosUni ＋ 鮮明化 0.15 | 32.07 | 0.036 | 31.56 | 0.043 |
+
+アニメ調の鮮明化は間を取って 0.08。4倍（写真）は PSNR 25.09 → 25.07 とほぼ同じで、LPIPS は 0.365 → 0.291（2回かけ・鮮明化前）。
+実行部品は PyTorch の元モデルと最大 1/255 の差、タイルの大きさを変えても同じ結果。
+動作: 影や背景位置のアニメーションをやめ、入れ子のすりガラスを外した（14 → 4か所）。待機中の描き直し 毎秒158 → 10回、メインスレッド 毎秒138 → 約20ms（PC の Chromium）。
+自動テストは `tools/tests/app.mjs`。

@@ -1686,10 +1686,10 @@ const PR_MOON = {
 const PR_TAROT = {
   愚者: ['a light traveling scarf flutters behind her as she takes a step forward', '風になびくスカーフ、一歩前へ'], 魔術師: ['she holds a small crystal sphere that catches the light', '光を集める水晶玉'],
   女教皇: ['she holds an old leather-bound book against her chest', '胸に抱いた古い本'], 女帝: ['she carries a generous bouquet of fresh flowers', '両手いっぱいの花束'],
-  皇帝: ['she stands tall with calm authority, one hand resting on a carved stone pillar', '石柱に手を添えた堂々とした立ち姿'], 法王: ['her hands are gently clasped as rays of light fall from above', '差しこむ光と、重ねた手'],
+  皇帝: ['she stands tall, one hand on a carved stone pillar', '石柱に手を添えた堂々とした立ち姿'], 法王: ['her hands are gently clasped as rays of light fall from above', '差しこむ光と、重ねた手'],
   恋人: ['she offers a single rose toward the viewer', 'こちらへ差し出す一輪のバラ'], 戦車: ['she walks confidently toward the viewer, fabric in motion', 'こちらへ歩いてくる力強い一歩'],
   力: ['a gentle white dog sits calmly at her side', 'そばに寄り添う白い犬'], 隠者: ['she carries a small glowing lantern', '手に持った小さな灯り'],
-  運命の輪: ['her fingertips rest on an ornate golden zodiac wheel beside her', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
+  運命の輪: ['her fingertips rest on an ornate golden zodiac wheel standing on the ground beside her', '金色の輪に触れる手'], 正義: ['a small pair of brass scales rests in her hand', '手のひらの小さな天秤'],
   吊された男: ['the scene is mirrored in still water at her feet', '足もとの水面に映る逆さの世界'], 死神: ['she lets white rose petals fall from her open hand', '手からこぼれる白いバラの花びら'],
   節制: ['she pours clear water from one glass cup into another', '器から器へ注ぐ水'], 悪魔: ['a loosened fine gold chain slips from her fingers', '指からほどける金の鎖'],
   塔: ['the last clouds of a passing storm break open behind her', '嵐が去って開けていく空'], 星: ['she holds a small glass vessel that glows softly', 'やわらかく光るガラスの器'],
@@ -1764,7 +1764,7 @@ function planScene(div, style, custom, seed) {
     : [`a tiny ${moonEn.replace(/^a (large )?/, '')} motif in silver on her sleeve`, `袖の刺しゅうに${moon.name}（この時間の空には見えない日）`];
   const num = PR_ACC[numerology.universalNum] || PR_ACC[1], stone = PR_STONE[pillar.stem], acc = [num[0].replace('{m}', stone[0]), `${stone[1]}の${num[1]}`];
   const tint = PR_KYUSEI[kyuseiInfo && kyuseiInfo.dayKyusei] || ['gold', '金'];
-  const glow = score >= 90 ? ['radiant light with floating golden dust', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
+  const glow = score >= 90 ? ['golden dust in radiant light', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
   const wear = pick(PR_WEAR[style === 'anime' ? 'anime' : 'real'][cold ? 'cold' : 'warm'], 4).replace('{c}', luckyEn).replace(/^a (?=[aeio])/, 'an ');
   // 靴を書くと、画像AIが足元まで描きやすくなる
   //   服を追加リクエストで決めた時は、その服に合う靴にする（旧版は服と一緒に靴の指定まで消えて、足元が切れやすかった）
@@ -1797,18 +1797,19 @@ function buildPrompt(div) {
   // 文章で書く（FLUX は単語の羅列より文章をよく理解する）。大事な順: 誰が・どこで・いつ → 追加リクエスト → 表情・服 → 小物 → 背景 → 色と光 → 画質
   const where = [has('place') ? '' : p.place[0], has('time') ? '' : p.time[0]].filter(Boolean).join(' ');
   //   実際に FLUX で描くと「full-length」だけでは太ももで切れたため、足元まで入れる構図を2文目で念押しする
-  //   写真調は「portrait」「写真集」の言葉に引っぱられて足元が切れた（iPhone で2枚とも）ので、離れて撮った全身写真として書く
+  //   写真調は「全身」「離れて撮る」と書くだけでは足元が切れた。靴が地面に立つ様子と、足元の花を書くと靴先まで入る（FLUX で描いて確認）
+  const treeBloom = /plum|cherry|wisteria|maple/.test(p.flower[0]);
   const frame = an ? 'Wide shot, fully clothed, her whole body from head to shoes in the frame'
-    : `Wide view, fully clothed, her entire figure from hair to ${p.shoes || 'shoes'} in the frame, ground visible below her feet`;
+    : `Fully clothed, seen from head to toe with empty space above her head and below her shoes. Her ${p.shoes || 'feet'} stand on the ground${has('flower') ? '' : ` with ${p.flower[0]}${treeBloom ? ' overhead and scattered' : ''} around her feet`}`;
   const fullPrompt = [
     an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Full-body fashion photograph taken from a distance, a strikingly beautiful Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
     `She ${has('wear') ? 'also ' : ''}wears ${[has('wear') ? '' : p.wear, an ? p.shoes : ''].filter(Boolean).join(', ')}${has('wear') && !(an && p.shoes) ? '' : ' and '}${p.acc[0]}`,
     has('prop') ? '' : _cap(p.tarot[0]),
-    [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with '),
+    an ? [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with ') : has('moon') || !p.sky[0] ? '' : `There is ${p.sky[0]}`,
     `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
-    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Refined makeup, soft cinematic light, natural skin, realistic hands',
+    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Soft cinematic light, natural skin, realistic hands',
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
 
   const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';

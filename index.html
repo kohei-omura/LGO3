@@ -462,6 +462,13 @@
   .cal-row .t { font-size: .68rem; color: rgba(255,255,255,.7); } .cal-row .s { font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
   .cal-row.past { opacity: .68; }
   .cal-note { margin-top: 8px; font-size: .62rem; color: rgba(255,255,255,.62); }
+  /* ── 引き継ぎ ── */
+  .move-card { margin-bottom: 16px; padding: 14px 16px; border-radius: 18px; background: rgba(var(--gold-rgb),.12); border: 1px solid rgba(var(--gold-rgb),.45); }
+  .move-card b { font-size: .86rem; } .move-card p { margin: 4px 0 10px; font-size: .72rem; line-height: 1.7; color: rgba(255,255,255,.78); }
+  .move-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .move-btn { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: var(--text); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+  .move-btn.main { border-color: rgba(var(--gold-rgb),.6); background: rgba(var(--gold-rgb),.2); color: var(--gold); }
+  #movebar textarea, #movepaste_s { width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: var(--text); font-size: 16px; }
   /* 動きを減らす設定の時は、アニメーションを止める */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -483,6 +490,8 @@
     <div class="header-title">運気の女神</div>
     <div class="header-date" id="headerDate">—</div>
   </header>
+
+  <div id="movebar"></div>
 
   <div class="fortune-bar" id="fortuneBar">
     <div class="fb-item"><span class="fb-label">六曜</span><span class="fb-value gold" id="fb-rokuyo">—</span></div>
@@ -595,7 +604,7 @@
   </div>
 
   <div class="settings-toggle">
-    <button class="settings-toggle-btn" onclick="toggleSettings()">⚙ 画質・高速化の設定</button>
+    <button class="settings-toggle-btn" onclick="toggleSettings()">⚙ 設定（画質・テーマ・引き継ぎ）</button>
   </div>
   <div class="settings-panel" id="settingsPanel">
     <div class="theme-section" id="themeSection">
@@ -694,6 +703,22 @@
       ※ Horde は無料FLUX・Pollinations がどちらも使えない時の最終手段です。
     </div>
     <button class="settings-save-btn" onclick="saveHordeKey()">💾 保存</button>
+
+    <div id="moveSection" style="margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)">
+      <label class="settings-label">📲 アプリの入れ直し（引き継ぎ）</label>
+      <div class="settings-hint" style="margin-bottom:8px">
+        アイコンを新しくするためにホーム画面へ追加し直しても、APIキー・設定・画像の履歴をそのまま運べます。<br>
+        <b>① 履歴をファイルに保存</b>（「"ファイル"に保存」を選ぶ）<br>
+        <b>② 引き継ぎコードをコピー</b><br>
+        <b>③ Safari でこのアプリを開き「ホーム画面に追加」</b><br>
+        <b>④ 新しいアプリで貼り付け → 履歴ファイルを読み込む</b><br>
+        <b>⑤ 中身が戻ったのを確かめてから、古いアプリを削除</b><br>
+        コードには APIキーが入ります。この端末のクリップボードだけを通るので、<b style="color:var(--rose)">LINE などには貼らないでください</b>。端末内生成のモデルは運べないため、新しいアプリでダウンロードし直してください。
+      </div>
+      <div class="move-row"><button type="button" class="move-btn main" onclick="saveHistoryFile()">🖼 ① 履歴をファイルに保存</button><button type="button" class="move-btn main" onclick="Move.copy()">📦 ② 引き継ぎコードをコピー</button></div>
+      <div class="move-row"><button type="button" class="move-btn" onclick="Move.paste('movepaste_s')">📥 貼り付けて引き継ぐ</button><button type="button" class="move-btn" onclick="pickHistoryFile()">🖼 履歴ファイルを読み込む</button></div>
+      <textarea id="movepaste_s" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付けてから「貼り付けて引き継ぐ」" style="display:none"></textarea>
+    </div>
   </div>
 
   <div class="history-section">
@@ -1923,7 +1948,7 @@ function saveToHistory(promptData, imageData, extraInfo, fullBlob) {
     // add だと同一ミリ秒のID衝突で例外になり履歴が欠けるため put を使う
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => {
-      histCacheUnshift(record); renderHistory(); pruneHistory();
+      histCacheUnshift(record); renderHistory(); renderMoveBar(); pruneHistory();
       // 保存中に AI 超解像が先に終わっていたら、ここで差し替える
       if(_pendingFull[record.id]) updateHistoryFull(record.id, _pendingFull[record.id]);
       delete _pendingFull[record.id];
@@ -2015,7 +2040,7 @@ function histItemHtml(h) {
   const label = h.date ? h.date.slice(5).replace('-','/') : '—';
   const id    = esc(h.id);
   return `<div class="hist-item" data-id="${id}" data-act="open">
-    <img class="hist-img" src="${h.imageData||''}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.opacity='.4'">
+    <img class="hist-img" src="${esc(h.imageData)}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.opacity='.4'">
     <div class="hist-overlay">
       <div class="hist-date">${esc(label)} ${MODE_LABEL[h.mode] || ''}</div>
       <div class="hist-theme">${esc(h.rokuyo||'')} ${h.score ? esc(h.score)+'pt' : ''}</div>
@@ -3604,15 +3629,156 @@ function deliverImage(target, text) {
   setTimeout(() => { try { a.remove(); } catch(e){} }, 150);
 }
 
-function showToast(msg) {
+function showToast(msg, ms) {
   try {
     const t = document.createElement('div');
     t.className = 'toast';
     t.setAttribute('role', 'status');
     t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2200);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, ms || 2200);
   } catch(e) {}
+}
+
+/* MOVE-BEGIN ---------- 引き継ぎコード（ヒキツギ） ----------
+   ホーム画面アプリを入れ直す時に、端末の保存データ（トークン・設定・記録）を、
+   端末内のクリップボードだけで新しいアプリへ丸ごと運ぶ。ファイルにも外部にも出さない。
+   使い方: window.Move = createMove({appName, codePrefix, keyPrefixes, keys, isFresh, notify}) */
+(function(root){
+  'use strict';
+  function b64e(s){ return btoa(unescape(encodeURIComponent(s))); }
+  function b64d(s){ return decodeURIComponent(escape(atob(s))); }
+  function createMove(o){
+    o = o || {};
+    var P = o.codePrefix || 'APP-MOVE1:', KP = o.keyPrefixes || [], KX = o.keys || [], name = o.appName || 'アプリ';
+    var note = o.notify || function(m){ try{ alert(m); }catch(e){} };
+    var ls = o.storage || root.localStorage;
+    function ours(k){ return !!k && (KX.indexOf(k) >= 0 || KP.some(function(p){ return k.indexOf(p) === 0; })); }
+    function snapshot(){ var st = {}; for (var i = 0; i < ls.length; i++){ var k = ls.key(i); if (ours(k)) st[k] = ls.getItem(k); } return st; }
+    function code(){ return P + b64e(JSON.stringify({ at: new Date().toISOString(), store: snapshot() })); }
+    function parse(raw){
+      raw = String(raw || ''); var i = raw.indexOf(P); if (i < 0) return null;
+      try{ var d = JSON.parse(b64d(raw.slice(i + P.length).replace(/\s/g, '')));
+           return d && d.store && typeof d.store === 'object' ? d : null; }catch(e){ return null; }
+    }
+    function apply(raw){
+      var d = parse(raw); if (!d) return 0; var n = 0;
+      Object.keys(d.store).forEach(function(k){
+        if (!ours(k) || typeof d.store[k] !== 'string') return;
+        try{ ls.setItem(k, d.store[k]); n++; }catch(e){}
+      });
+      return n;
+    }
+    function copyFallback(t){
+      try{ var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+           ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta);
+           ta.select(); ta.setSelectionRange(0, t.length); var ok = document.execCommand('copy'); ta.remove(); return ok; }
+      catch(e){ return false; }
+    }
+    function copy(){
+      var c = code(), n = Object.keys(parse(c).store).length;
+      var done = function(ok){ note(ok ? ('引き継ぎコードをコピーしました（' + n + '項目）。新しいアプリで「貼り付けて引き継ぐ」を押してください') : 'コピーできませんでした'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(function(){ done(true); }, function(){ done(copyFallback(c)); });
+      else done(copyFallback(c));
+    }
+    function paste(taId){
+      var ta = taId && document.getElementById(taId), typed = ta && ta.value.trim();
+      var read = typed ? Promise.resolve(typed)
+        : (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText().catch(function(){ return ''; }) : Promise.resolve(''));
+      return read.then(function(raw){
+        var n = apply(raw);
+        if (!n){ if (ta){ ta.style.display = ''; ta.focus(); } note('引き継ぎコードが見つかりません。下の欄に長押しで貼り付けてから、もう一度押してください'); return 0; }
+        if (o.onMoved) try{ o.onMoved(n); }catch(e){}
+        var clear = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText('').catch(function(){}) : Promise.resolve();
+        return clear.then(function(){ note('引き継ぎました（' + n + '項目）。読み込み直します'); setTimeout(function(){ location.reload(); }, 1200); return n; });
+      });
+    }
+    return { code: code, parse: parse, apply: apply, copy: copy, paste: paste, snapshot: snapshot };
+  }
+  root.createMove = createMove;
+})(typeof window !== 'undefined' ? window : globalThis);
+/* MOVE-END */
+
+// ════════════════════════════════════════
+//  アプリの入れ直し（引き継ぎ）
+//    ホーム画面アプリの保存場所はアプリごとに別なので、入れ直すと空になる。
+//    ・APIキーと設定 … 引き継ぎコード（この端末のクリップボードだけを通る）
+//    ・生成した画像の履歴 … 大きいのでファイル（APIキーは入らない）
+//    運ばない物: 途中の作業の印・強制終了の記録（新しいアプリで誤作動する）、端末内生成のモデルとその使い方（モデルは入れ直しが必要）
+// ════════════════════════════════════════
+const MOVE_KEYS = ['lg_hftoken', 'lg_pollinkey', 'lg_hordekey', 'lg_pollinmodel', 'lg_hf', 'lg_imgquality', 'lg_aisr', 'lg_sr_engine', 'lg_enhance', 'lg_safemode',
+  'lg_style', 'lg_freestyle', 'lg_local_face', 'lg_theme', 'lg_theme_custom', 'lg_theme_vars', 'lg_theme_lucky_hex', 'lg_glass'];
+const MOVE_STEP2 = 'lg_move_step2', MOVE_OFF = 'lg_move_off';
+const ssGet = k => { try { return sessionStorage.getItem(k); } catch(e) { return null; } };
+const ssSet = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch(e) {} };
+const Move = createMove({ appName: '運気の女神', codePrefix: 'LGO3-MOVE1:', keys: MOVE_KEYS, notify: m => showToast(m, 5000), onMoved: () => ssSet(MOVE_STEP2, '1') });
+// 入れ直した直後（キーも履歴も無い）だけ案内を出す。iPhone の Safari のタブで貼り付けても新しいアプリには入らないので、そこでは出さない
+function moveIsFresh() {
+  const iosTab = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
+  return !iosTab && !ssGet(MOVE_OFF) && !!_histCache && !_histCache.length && !['lg_hftoken', 'lg_pollinkey', 'lg_hordekey'].some(k => lsGet(k));
+}
+function renderMoveBar() {
+  const el = document.getElementById('movebar'); if(!el) return;
+  const step2 = ssGet(MOVE_STEP2) === '1';
+  if(!step2 && !moveIsFresh()) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="move-card"><b>${step2 ? '✅ 設定を引き継ぎました。画像の履歴も戻しますか？' : '📲 前のアプリから引き継ぎますか？'}</b>
+    <p>${step2 ? '前のアプリで保存した「運気の女神_履歴」ファイルを選ぶと、画像と★が戻ります。' : '前のアプリの ⚙ 設定 →「📦 引き継ぎコードをコピー」を押してから、ここで貼り付けてください。'}</p>
+    <div class="move-row">${step2 ? '' : `<button type="button" class="move-btn main" onclick="Move.paste('movebar_ta')">📥 貼り付けて引き継ぐ</button>`}<button type="button" class="move-btn${step2 ? ' main' : ''}" onclick="pickHistoryFile()">🖼 履歴ファイルを読み込む</button><button type="button" class="move-btn" onclick="closeMoveBar()">閉じる</button></div>
+    <textarea id="movebar_ta" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付け" style="display:none"></textarea></div>`;
+}
+function closeMoveBar() { ssSet(MOVE_STEP2, null); ssSet(MOVE_OFF, '1'); renderMoveBar(); }
+
+// 履歴ファイル: 目印(9バイト) ＋ 見出しの長さ(4バイト) ＋ 見出し(JSON) ＋ 画像をそのまま並べた物
+const HIST_MAGIC = 'LGOHIST1\n';
+const HIST_FIELDS = ['id', 'date', 'theme', 'style', 'mode', 'prompt', 'negative', ...PROMPT_EXTRA, 'score', 'rokuyo', 'savedAt', 'fav', 'recovered'];
+function buildHistoryFile(list) {
+  const parts = []; let off = 0;
+  const recs = list.map(h => {
+    const r = {}; for(const k of [...HIST_FIELDS, 'imageData']) if(h[k] !== undefined) r[k] = h[k];
+    r.imageData = String(r.imageData || '').replace(/([?&])key=[^&]*/g, '$1');
+    if(h.full instanceof Blob) { r.full = [off, h.full.size, h.full.type]; parts.push(h.full); off += h.full.size; }
+    return r;
+  });
+  const head = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString(), recs })), len = new DataView(new ArrayBuffer(4)); len.setUint32(0, head.length);
+  return new Blob([HIST_MAGIC, len.buffer, head, ...parts], { type: 'application/octet-stream' });
+}
+function saveHistoryFile() {
+  const list = _histCache || [];
+  if(!list.length) { showToast('保存する履歴がまだありません'); return; }
+  const d = new Date(), name = `運気の女神_履歴_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.lgo`;
+  const blob = buildHistoryFile(list), url = URL.createObjectURL(blob);
+  let file = null; try { file = new File([blob], name, { type: blob.type }); } catch(e) {}
+  showToast(`履歴${list.length}件（約${Math.max(1, Math.round(blob.size / 1048576))}MB）です。「"ファイル"に保存」を選んでください`, 5000);
+  deliverImage({ file, objUrl: url, name });
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60e3);
+}
+function pickHistoryFile() {
+  const i = document.createElement('input'); i.type = 'file';
+  i.onchange = () => { if(i.files[0]) importHistoryFile(i.files[0]).catch(e => { console.warn('[LGO] 履歴の読み込みに失敗:', e); showToast('⚠ ' + (e && e.userMsg || '履歴を読み込めませんでした。空き容量を確かめて、もう一度お試しください'), 6000); renderHistory(); }); };
+  i.click();
+}
+async function importHistoryFile(file) {
+  const bad = () => Object.assign(new Error('format'), { userMsg: 'このファイルは「運気の女神_履歴」ではないか、壊れています' });
+  const h0 = new Uint8Array(await file.slice(0, 13).arrayBuffer());
+  if(h0.length < 13 || new TextDecoder().decode(h0.slice(0, 9)) !== HIST_MAGIC) throw bad();
+  const n = new DataView(h0.buffer).getUint32(9), base = 13 + n; if(base > file.size) throw bad();
+  let recs; try { recs = JSON.parse(await file.slice(13, base).text()).recs; } catch(e) { throw bad(); }
+  if(!Array.isArray(recs) || recs.some(r => r && r.full && base + r.full[0] + r.full[1] > file.size)) throw bad();
+  await loadHistory(); const dbx = await openDB(); let added = 0, skipped = 0;
+  for(const r of recs) {
+    if(!r || typeof r.id !== 'string' || !+r.savedAt) continue;
+    if(histFind(r.id)) { skipped++; continue; }
+    const rec = {}; for(const k of HIST_FIELDS) if(r[k] !== undefined) rec[k] = r[k];
+    rec.savedAt = +r.savedAt; rec.imageData = /^(data:image\/|https:\/\/)/.test(r.imageData || '') ? r.imageData : '';
+    if(r.full) rec.full = new Blob([await file.slice(base + r.full[0], base + r.full[0] + r.full[1]).arrayBuffer()], { type: /^image\//.test(r.full[2]) ? r.full[2] : 'image/jpeg' });
+    await new Promise((res, rej) => { const tx = dbx.transaction(STORE_NAME, 'readwrite'); tx.objectStore(STORE_NAME).put(rec); tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error || new Error('保存できません')); });
+    _histCache.push(rec); added++;
+  }
+  _histCache.sort((a, b) => b.savedAt - a.savedAt); renderHistory(); pruneHistory();
+  if(added || skipped) ssSet(MOVE_STEP2, null);
+  renderMoveBar();
+  showToast(added ? `✅ 履歴を${added}件戻しました${skipped ? `（${skipped}件は登録済み）` : ''}` : skipped ? 'すべて登録済みです' : '読み込める履歴がありませんでした', 5000);
+  return added;
 }
 
 function shareImage() {
@@ -4373,6 +4539,7 @@ function startTitleShine() {
 }
 async function init() {
   startTitleShine(); initZoom(); initCalendar();
+  loadHistory().then(renderMoveBar).catch(() => {});   // 入れ直した直後だけ、引き継ぎの案内を出す
   try { applyTheme(); } catch(e) { console.warn('[LGO] テーマの適用に失敗:', e); }   // テーマカラー・透け感（設定の表示もそろえる）
   initStyleUI();
   setImgQuality(getImgQuality());

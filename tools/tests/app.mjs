@@ -1,5 +1,5 @@
 // アプリ本体の自動テスト（Playwright）。リポジトリの直下で: npx http-server -p 8123 -c-1 . を動かしてから
-//   node tools/tests/app.mjs [page|fortune|prompt|sr|resume|view|full]   （引数なし = 全部）
+//   node tools/tests/app.mjs [page|fortune|prompt|sr|resume|move|view|full]   （引数なし = 全部）
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url.startsWith('file:') ? '/' : import.meta.url)('playwright');
 const URL_ = process.env.APP_URL || 'http://127.0.0.1:8123/index.html', OUT = process.env.OUT || '/tmp';
@@ -134,6 +134,40 @@ const T = {
     ok('開き直しても同じ内容で作れる', await p.evaluate(s => document.getElementById('promptText').textContent === s[0] && JSON.stringify(_lastPromptData.why) === s[1] && _lastPromptData.localFacePrompt === s[2], saved));
     ok('ページエラーなし', !p.errs.length, p.errs.join(' | '));
   },
+  // 入れ直し（引き継ぎ）: 別々の保存場所＝古いアプリと、空の新しいアプリ
+  async move() {
+    const perm = { permissions: ['clipboard-read', 'clipboard-write'] }, fs = await import('fs');
+    const a = await open(perm); const FULL = 300000;
+    await a.evaluate(async n => { await loadHistory(); for (const [k, v] of Object.entries({ lg_hftoken: 'hf_TESTtesttesttesttest12', lg_pollinkey: 'sk_TEST🔑', lg_theme: 'jade', lg_glass: 'clear', lg_pending: '{"x":1}', lg_local_run: '{"phase":"face"}', lg_local: 'always', other_app: 'x' })) localStorage.setItem(k, v);
+      for (let i = 0; i < 3; i++) { const u = new Uint8Array(n).fill(i + 1); saveToHistory(Object.assign(buildPrompt(currentDiv), { theme: 'テスト' + i }), 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=', null, i ? new Blob([u], { type: 'image/jpeg' }) : null); await new Promise(r => setTimeout(r, 30)); }
+      saveToHistory(buildPrompt(currentDiv), 'https://example.com/i?a=1&key=sk_SECRET', null, null); await new Promise(r => setTimeout(r, 600)); _histCache[1].fav = true; }, FULL);
+    ok('使っているアプリには案内を出さない', !(await a.locator('#movebar').innerText()).trim());
+    await a.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true }); document.getElementById('settingsPanel').classList.add('open'); });
+    const [dl] = await Promise.all([a.waitForEvent('download'), a.locator('#moveSection .move-btn').nth(0).click()]);
+    const path = `${OUT}/move_test.lgo`; await dl.saveAs(path); const raw = fs.readFileSync(path);
+    ok('履歴ファイルに APIキーが入らない', !/sk_|hf_TEST/.test(raw.toString('latin1')), `${dl.suggestedFilename()} ${raw.length}バイト`);
+    await a.locator('#moveSection .move-btn').nth(1).click(); await a.waitForTimeout(400); const code = await a.evaluate(() => navigator.clipboard.readText());
+    ok('コードの頭が付く', code.startsWith('LGO3-MOVE1:'));
+    const n = await open(perm); await n.evaluate(() => localStorage.clear()); await n.reload(); await n.waitForSelector('.move-card');
+    ok('空の新しいアプリには案内が出る', /前のアプリから引き継ぎますか/.test(await n.locator('#movebar').innerText())); await n.screenshot({ path: `${OUT}/move_new.png` });
+    await n.evaluate(() => navigator.clipboard.writeText('ただの文章')); await n.locator('.move-btn.main').first().click(); await n.waitForTimeout(300);
+    ok('違う文字を貼っても壊れず、貼り付け欄が出る', await n.locator('#movebar_ta').isVisible() && await n.evaluate(() => !localStorage.getItem('lg_hftoken')));
+    await n.evaluate(t => navigator.clipboard.writeText(t), code); await Promise.all([n.waitForNavigation(), n.locator('.move-btn.main').first().click()]); await n.waitForSelector('.move-card');
+    const st = await n.evaluate(async () => ({ t: localStorage.getItem('lg_hftoken'), p: localStorage.getItem('lg_pollinkey'), th: localStorage.getItem('lg_theme'), bad: ['lg_pending', 'lg_local_run', 'lg_local', 'other_app'].filter(k => localStorage.getItem(k)), clip: await navigator.clipboard.readText() }));
+    ok('キーと設定が戻る', st.t === 'hf_TESTtesttesttesttest12' && st.p === 'sk_TEST🔑' && st.th === 'jade');
+    ok('途中の作業・強制終了の記録・別アプリの値は運ばない', !st.bad.length, st.bad.join()); ok('引き継いだらクリップボードを空にする', st.clip === '');
+    ok('続けて履歴の案内が出る', /履歴も戻しますか/.test(await n.locator('#movebar').innerText()));
+    const load = async f => { const [fc] = await Promise.all([n.waitForEvent('filechooser'), n.evaluate(() => pickHistoryFile())]); await fc.setFiles(f); await n.waitForTimeout(900); };
+    fs.writeFileSync(`${OUT}/move_bad.lgo`, 'こわれたファイルです'); await load(`${OUT}/move_bad.lgo`); fs.writeFileSync(`${OUT}/move_cut.lgo`, raw.subarray(0, raw.length - 1000)); await load(`${OUT}/move_cut.lgo`);
+    ok('違うファイル・途中で切れたファイルは入れない', await n.evaluate(() => _histCache.length) === 0);
+    await load(path); await n.reload(); await n.waitForFunction(() => _histCache && _histCache.length);
+    const h = await n.evaluate(async () => { const o = []; for (const r of _histCache) o.push([r.theme, r.fav ? 1 : 0, r.full ? r.full.size : 0, r.full ? new Uint8Array(await r.full.slice(-1).arrayBuffer())[0] : 0, Array.isArray(r.why) ? r.why.length : 0]); return o; });
+    ok('履歴・★・高画質の画像・込めた運気が元どおり（並び順も）', JSON.stringify(h.slice(1)) === JSON.stringify([['テスト2', 1, FULL, 3, 10], ['テスト1', 0, FULL, 2, 10], ['テスト0', 0, 0, 0, 10]]), JSON.stringify(h.slice(1)));
+    await load(path); ok('同じファイルを2回読んでも増えない・案内は消える', await n.evaluate(() => _histCache.length) === 4 && !(await n.locator('#movebar').innerText()).trim());
+    await n.evaluate(() => document.getElementById('settingsPanel').classList.add('open')); for (const w of [320, 375]) { await n.setViewportSize({ width: w, height: 800 }); ok(`引き継ぎの設定が幅${w}に収まる`, await n.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
+    await n.locator('#moveSection').screenshot({ path: `${OUT}/move_set.png` });
+    ok('ページエラーなし', !a.errs.length && !n.errs.length, [...a.errs, ...n.errs].join(' | '));
+  },
   // AI仕上げの途中で終わった時
   //   再読み込みでは「画面を離れた」と記録されてしまうので、印は次のページが動き出す前に書き込む（本物の強制終了は何も記録できない）
   async resume() {
@@ -176,5 +210,5 @@ const T = {
     ok('本番の大きさで、全画素が正しい場所に並ぶ・進み具合が逆戻りしない', r.w === 2048 && r.h === 3072 && !r.bad && r.mono && r.kb > 100 && !p.errs.length, JSON.stringify(r));
   },
 };
-for (const k of only ? [only] : ['page', 'fortune', 'prompt', 'sr', 'resume', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
+for (const k of only ? [only] : ['page', 'fortune', 'prompt', 'sr', 'resume', 'move', 'view', 'full']) { try { await T[k](); } catch (e) { ok(k + ' が途中で止まった', false, String(e.message || e).slice(0, 400)); } }
 await b.close(); process.exit(bad ? 1 : 0);

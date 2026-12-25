@@ -116,7 +116,7 @@ const T = {
       window.Date = RD; currentStyle = st0; return o; });
     const T = s => [/morning|sunrise|dawn/, /afternoon|midday/, /golden hour|sunset|evening|dusk/, /at night|starry|moonless/].filter(x => x.test(s.toLowerCase())).length;
     ok('400日×2画風: 時間帯は1枚に1つだけ', r.every(x => T(x.p) === 1));
-    ok('目は開いている・20代後半の大人・服を着ている', r.every(x => /eyes open/.test(x.p) && !/closed/.test(x.p) && /late twenties/.test(x.p) && /fully clothed/i.test(x.p) && (/anime/.test(x.p) || /stand on the ground with .+ around her feet/.test(x.p))));
+    ok('目は開いている・20代後半の大人・服を着ている', r.every(x => /eyes open/.test(x.p) && !/closed/.test(x.p) && /late twenties/.test(x.p) && /fully clothed/i.test(x.p) && /stand on the ground with .+ around her feet/.test(x.p)));
     ok('欠けや undefined がない・900字に収まり末尾まで届く', r.every(x => !/undefined|null|\{|  |\.\.|, ,/.test(x.p + x.l) && x.p.length <= 900 && x.url && x.flux), `最長 ${Math.max(...r.map(x => x.p.length))}字`);
     ok('10の占いすべてに「絵のどこに出るか」がある', r.every(x => x.why.length === 10 && x.why.every(w => w.every(Boolean))));
     const c = await p.evaluate(() => { const go = t => { document.getElementById('customInput').value = t; const q = buildPrompt(currentDiv); return q.prompt; }; const o = { a: go('赤いドレス、海辺、夕日'), b: go('紫陽花'), c: go('猫と一緒、金髪'), d: go('blue kimono, night city'), e: go('流しそうめん') }; go(''); return o; });

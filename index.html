@@ -1675,7 +1675,7 @@ const PR_FLOWER = [null, ['plum blossoms', '梅'], ['cherry blossoms', '桜'], [
   ['sunflowers', 'ひまわり'], ['cosmos flowers and pampas grass', '秋桜とすすき'], ['chrysanthemums', '菊'], ['crimson maple leaves', '紅葉'], ['red camellias', '椿'], ['white narcissus with a dusting of snow', '水仙と雪']];
 const PR_TIME = {
   先勝: ['in the early morning, fresh clear sunlight', '朝のさわやかな光', 'morning'], 友引: ['in the early evening, warm lantern light mixing with the dusk sky', '夕暮れのあたたかな灯り', 'evening'],
-  先負: ['on a calm mid-afternoon, soft diffused light', '昼下がりのやわらかな光', 'afternoon'], 仏滅: ['at night, deep blue tones and gentle soft light on her face', '静かな夜の青い光', 'night'],
+  先負: ['on a calm mid-afternoon, soft diffused light', '昼下がりのやわらかな光', 'afternoon'], 仏滅: ['at night, deep blue tones, her face warmly lit by lantern light', '静かな夜の青と、顔を照らす灯り', 'night'],
   大安: ['at golden hour, warm low sunlight', '黄金色の夕日', 'golden'], 赤口: ['at bright midday, crisp clean sunlight', '真昼のくっきりした光', 'noon'],
 };
 // 月相 → [英語, その月が空に見える時間帯]
@@ -1757,7 +1757,7 @@ function planScene(div, style, custom, seed) {
   let time = PR_TIME[rokuyo] || PR_TIME['先負'], key = time[2];
   const [moonEn, seen] = PR_MOON[moon.name] || ['', []];
   // 夜に欠けた月は、夜明け前の空にだけ見える
-  if(key === 'night' && seen.includes('predawn')) { time = ['in the blue hour just before dawn, gentle soft light on her face', '夜明け前の青い光', 'predawn']; key = 'predawn'; }
+  if(key === 'night' && seen.includes('predawn')) { time = ['in the blue hour just before dawn, her face warmly lit by lantern light', '夜明け前の青い空と、顔を照らす灯り', 'predawn']; key = 'predawn'; }
   const day = key === 'morning' || key === 'afternoon';
   const sky = moon.name === '新月' ? (key === 'night' ? ['a moonless sky full of clear stars above', '月のない満天の星'] : ['', '新しい始まり（空に月は出ない日）'])
     : seen.includes(key) ? [day ? `${moonEn} pale in the blue sky` : `${moonEn} glowing in the sky`, `空に見える${moon.name}`]
@@ -1797,17 +1797,16 @@ function buildPrompt(div) {
   // 文章で書く（FLUX は単語の羅列より文章をよく理解する）。大事な順: 誰が・どこで・いつ → 追加リクエスト → 表情・服 → 小物 → 背景 → 色と光 → 画質
   const where = [has('place') ? '' : p.place[0], has('time') ? '' : p.time[0]].filter(Boolean).join(' ');
   //   実際に FLUX で描くと「full-length」だけでは太ももで切れたため、足元まで入れる構図を2文目で念押しする
-  //   写真調は「全身」「離れて撮る」と書くだけでは足元が切れた。靴が地面に立つ様子と、足元の花を書くと靴先まで入る（FLUX で描いて確認）
+  //   「全身」「離れて撮る」と書くだけでは足元が切れた。靴が地面に立つ様子と、足元の花を書くと靴先まで入る（FLUX で描いて確認）
   const treeBloom = /plum|cherry|wisteria|maple/.test(p.flower[0]);
-  const frame = an ? 'Wide shot, fully clothed, her whole body from head to shoes in the frame'
-    : `Fully clothed, seen from head to toe with empty space above her head and below her shoes. Her ${p.shoes || 'feet'} stand on the ground${has('flower') ? '' : ` with ${p.flower[0]}${treeBloom ? ' overhead and scattered' : ''} around her feet`}`;
+  const frame = `Fully clothed, seen from head to toe with empty space above her head and below her shoes. Her ${p.shoes || 'feet'} stand on the ground${has('flower') ? '' : ` with ${p.flower[0]}${treeBloom ? ' overhead and scattered' : ''} around her feet`}`;
   const compose = tail => [
     an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Full-body fashion photograph taken from a distance, a strikingly beautiful Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
-    `She ${has('wear') ? 'also ' : ''}wears ${[has('wear') ? '' : p.wear, an ? p.shoes : ''].filter(Boolean).join(', ')}${has('wear') && !(an && p.shoes) ? '' : ' and '}${p.acc[0]}`,
+    `She ${has('wear') ? 'also ' : ''}wears ${has('wear') ? '' : p.wear + ' and '}${p.acc[0]}`,
     has('prop') ? '' : _cap(p.tarot[0]),
-    an ? [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with ') : has('moon') || !p.sky[0] ? '' : `There is ${p.sky[0]}`,
+    has('moon') || !p.sky[0] ? '' : `There is ${p.sky[0]}`,
     `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
     tail,
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';

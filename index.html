@@ -1722,6 +1722,7 @@ const PR_JA = [
   [/夕日|夕焼け|夕暮れ/, 'at sunset', 'time moon'], [/朝日|日の出|朝/, 'at sunrise', 'time moon'], [/夜/, 'at night', 'time'], [/桜/, 'cherry blossoms', 'flower'], [/バラ|薔薇/, 'roses', 'flower'], [/ひまわり|向日葵/, 'sunflowers', 'flower'], [/紅葉/, 'crimson maple leaves', 'flower'], [/紫陽花|あじさい/, 'hydrangeas', 'flower'],
   [/ウェディングドレス|ウエディングドレス/, 'wearing a modest long-sleeved wedding dress', 'wear'], [/着物|振袖/, 'wearing a {c} kimono', 'wear'], [/浴衣/, 'wearing a {c} yukata', 'wear'], [/ドレス/, 'wearing a {c} dress', 'wear'], [/スーツ/, 'wearing a {c} tailored suit', 'wear'], [/ニット|セーター/, 'wearing a {c} knit sweater and long skirt', 'wear'], [/ワンピース/, 'wearing a {c} long one-piece dress', 'wear'], [/コート/, 'wearing a {c} long coat', 'wear'], [/サンタ/, 'wearing a modest long Santa-style coat', 'wear'], [/巫女/, 'wearing a traditional white and red miko outfit', 'wear'],
   [/笑顔|笑って/, 'a bright smile', 'mood'], [/微笑/, 'a gentle smile', 'mood'], [/ウインク|ウィンク/, 'a playful wink', 'mood'], [/クール/, 'a cool expression', 'mood'], [/ショート(ヘア|カット)/, 'short bob hair', 'hair'], [/ポニーテール/, 'a high ponytail', 'hair'], [/金髪|ブロンド/, 'long blonde hair', 'hair'], [/銀髪/, 'long silver hair', 'hair'], [/茶髪/, 'long light-brown hair', 'hair'],
+  [/ブーツ/, 'wearing {s} boots', 'shoes'], [/ヒール|パンプス/, 'wearing {s} heels', 'shoes'], [/スニーカー/, 'wearing {s} sneakers', 'shoes'], [/サンダル/, 'wearing {s} sandals', 'shoes'], [/裸足|素足/, 'barefoot', 'shoes'],
   [/猫|ねこ/, 'with a cat beside her', 'prop'], [/犬/, 'with a dog beside her', 'prop'], [/傘/, 'holding an umbrella', 'prop'], [/花束/, 'holding a bouquet', 'prop'], [/蝶/, 'with butterflies around her', ''], [/クリスマス/, 'with a decorated Christmas tree and warm lights', 'flower'],
 ];
 const PR_JACOLOR = [[/赤い?|紅い?/, 'red'], [/青い?/, 'blue'], [/水色/, 'pale blue'], [/白い?/, 'white'], [/黒い?/, 'black'], [/ピンク|桃色/, 'pink'], [/緑/, 'green'], [/黄色い?/, 'yellow'], [/紫/, 'purple'], [/金色/, 'gold'], [/銀色/, 'silver'], [/オレンジ/, 'orange'], [/ベージュ/, 'beige']];
@@ -1731,14 +1732,14 @@ function parseCustom(text, luckyEn) {
   for(const part of String(text || '').split(/[、,，。\n]+/).map(x => x.trim()).filter(Boolean)) {
     if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(part)) {           // 英語はそのまま使い、明らかなものだけ役割を譲る
       en.push(part);
-      if(/\b(dress|kimono|suit|coat|yukata|gown|wearing|outfit)\b/i.test(part)) drop.add('wear'); if(/\b(beach|sea|city|cafe|forest|castle|temple|shrine|library|street)\b/i.test(part)) drop.add('place'); if(/\b(night|sunset|sunrise|morning)\b/i.test(part)) { drop.add('time'); drop.add('moon'); } if(/\bhair\b/i.test(part)) drop.add('hair'); if(/\b(smile|smiling|expression)\b/i.test(part)) drop.add('mood');
+      if(/\b(dress|kimono|suit|coat|yukata|gown|wearing|outfit)\b/i.test(part)) drop.add('wear'); if(/\b(beach|sea|city|cafe|forest|castle|temple|shrine|library|street)\b/i.test(part)) drop.add('place'); if(/\b(night|sunset|sunrise|morning)\b/i.test(part)) { drop.add('time'); drop.add('moon'); } if(/\bhair\b/i.test(part)) drop.add('hair'); if(/\b(shoes|boots|heels|sneakers|sandals|barefoot)\b/i.test(part)) drop.add('shoes'); if(/\b(smile|smiling|expression)\b/i.test(part)) drop.add('mood');
       continue;
     }
     let s = part, hit = false;
     for(const [r, e, roles] of PR_JA) {
       const m = r.exec(s); if(!m) continue; hit = true; s = s.replace(m[0], '');
       const col = PR_JACOLOR.find(([c]) => c.test(s));             // 色は残りの部分から探す（「紫陽花」の紫、「紅葉」の紅を色と間違えない）
-      en.push(e.includes('{c}') ? e.replace('{c}', col ? col[1] : luckyEn) : col && /flower/.test(roles) ? `${col[1]} ${e}` : e); roles.split(' ').filter(Boolean).forEach(x => drop.add(x));
+      en.push(e.includes('{s}') ? e.replace('{s} ', col ? col[1] + ' ' : '') : e.includes('{c}') ? e.replace('{c}', col ? col[1] : luckyEn) : col && /flower/.test(roles) ? `${col[1]} ${e}` : e); roles.split(' ').filter(Boolean).forEach(x => drop.add(x));
     }
     if(!hit) rest.push(part);
   }
@@ -1766,7 +1767,9 @@ function planScene(div, style, custom, seed) {
   const glow = score >= 90 ? ['radiant light with floating golden dust', '金の光の粒が舞う、とびきりの輝き'] : score >= 80 ? ['a luminous golden glow around her', 'まわりを包む金色の輝き'] : score >= 70 ? ['a soft warm glow', 'やわらかなあたたかい光'] : ['quiet, calming light', '心を落ち着ける静かな光'];
   const wear = pick(PR_WEAR[style === 'anime' ? 'anime' : 'real'][cold ? 'cold' : 'warm'], 4).replace('{c}', luckyEn).replace(/^a (?=[aeio])/, 'an ');
   // 靴を書くと、画像AIが足元まで描きやすくなる
-  const shoes = /kimono|hanfu/.test(wear) ? 'zori sandals' : cold ? 'leather boots' : 'elegant heels';
+  //   服を追加リクエストで決めた時は、その服に合う靴にする（旧版は服と一緒に靴の指定まで消えて、足元が切れやすかった）
+  const w2 = has('wear') ? req.en.join(' ') : wear;
+  const shoes = has('shoes') ? '' : /kimono|yukata|hanfu|miko/i.test(w2) ? 'zori sandals' : (has('wear') ? /coat|knit/i.test(w2) : cold) ? 'leather boots' : 'elegant heels';
   return { req, has, place, flower, time, sky, shoes, tarot: PR_TAROT[tarot.n], mood: PR_MOOD[moonSign.name] || PR_MOOD['天秤座'], acc, tint, glow, wear, hair: pick(PR_HAIR, 1), lucky, luckyEn,
     // 画面に出す「この絵に込めた今日の運気」
     why: [['日柱', `${pillar.pillar}（${pillar.element}）`, has('place') ? null : place[1]], ['六曜', rokuyo, has('time') ? null : time[1]], ['月', moon.name, has('moon') ? null : sky[1]], ['季節', `${flower[1]}のころ`, has('flower') ? null : flower[1]],
@@ -1794,16 +1797,18 @@ function buildPrompt(div) {
   // 文章で書く（FLUX は単語の羅列より文章をよく理解する）。大事な順: 誰が・どこで・いつ → 追加リクエスト → 表情・服 → 小物 → 背景 → 色と光 → 画質
   const where = [has('place') ? '' : p.place[0], has('time') ? '' : p.time[0]].filter(Boolean).join(' ');
   //   実際に FLUX で描くと「full-length」だけでは太ももで切れたため、足元まで入れる構図を2文目で念押しする
-  const frame = 'Wide shot, fully clothed, her whole body from head to shoes in the frame';
+  //   写真調は「portrait」「写真集」の言葉に引っぱられて足元が切れた（iPhone で2枚とも）ので、離れて撮った全身写真として書く
+  const frame = an ? 'Wide shot, fully clothed, her whole body from head to shoes in the frame'
+    : `Wide view, fully clothed, her entire figure from hair to ${p.shoes || 'shoes'} in the frame, ground visible below her feet`;
   const fullPrompt = [
-    an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Editorial fashion photograph, full-length portrait of a strikingly beautiful, elegant Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
+    an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Full-body fashion photograph taken from a distance, a strikingly beautiful Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
-    has('wear') ? `She also wears ${p.acc[0]}` : `She wears ${p.wear}, ${p.shoes} and ${p.acc[0]}`,
+    `She ${has('wear') ? 'also ' : ''}wears ${[has('wear') ? '' : p.wear, an ? p.shoes : ''].filter(Boolean).join(', ')}${has('wear') && !(an && p.shoes) ? '' : ' and '}${p.acc[0]}`,
     has('prop') ? '' : _cap(p.tarot[0]),
     [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with '),
     `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
-    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Refined makeup, soft cinematic light, natural skin texture, realistic hands',
+    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Refined makeup, soft cinematic light, natural skin, realistic hands',
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
 
   const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';
@@ -2445,7 +2450,7 @@ const SD_ONLY_TAGS = new Set(['masterpiece','best quality','ultra detailed','hig
   'safe','sfw','anime illustration','photorealistic','sharp focus','crisp details','professional lighting','fully clothed',
   'cinematic lighting','bokeh','vibrant colors','dynamic composition','depth of field','natural skin texture']);
 // 占いの指示文（v4）は最初から FLUX 向けの文章。単語に割ったり、前置き（顔寄り・young）を足したりせずそのまま渡す
-const isScenePrompt = p => /^(Editorial fashion photograph|Polished anime artwork)/.test(String(p || ''));
+const isScenePrompt = p => /^(Full-body fashion photograph|Editorial fashion photograph|Polished anime artwork)/.test(String(p || ''));
 // SDXL / SD1.5（Horde）は先頭 75 語分を重く見るため、同じ場面を単語で並べた版を渡す
 const tagPromptOf = pd => isScenePrompt(pd.prompt) && pd.localPrompt ? pd.localPrompt : pd.prompt;
 function buildFluxPrompt(pd) {

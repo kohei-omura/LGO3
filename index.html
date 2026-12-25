@@ -1801,7 +1801,7 @@ function buildPrompt(div) {
   const treeBloom = /plum|cherry|wisteria|maple/.test(p.flower[0]);
   const frame = an ? 'Wide shot, fully clothed, her whole body from head to shoes in the frame'
     : `Fully clothed, seen from head to toe with empty space above her head and below her shoes. Her ${p.shoes || 'feet'} stand on the ground${has('flower') ? '' : ` with ${p.flower[0]}${treeBloom ? ' overhead and scattered' : ''} around her feet`}`;
-  const fullPrompt = [
+  const compose = tail => [
     an ? `Polished anime artwork, full-body illustration of a beautiful adult woman in her late twenties standing${where && ' ' + where}. ${frame}` : `Full-body fashion photograph taken from a distance, a strikingly beautiful Japanese woman in her late twenties standing${where && ' ' + where}. ${frame}`,
     reqEn || restJa ? `Important: ${[reqEn, restJa].filter(Boolean).join(', ')}` : '',
     `She has ${[has('hair') ? '' : p.hair, has('mood') ? '' : p.mood[0]].filter(Boolean).join(' and ') || 'a natural expression'}, eyes open, looking at the viewer`,
@@ -1809,8 +1809,11 @@ function buildPrompt(div) {
     has('prop') ? '' : _cap(p.tarot[0]),
     an ? [has('flower') ? '' : `${_cap(p.flower[0])} surround the scene`, has('moon') ? '' : p.sky[0]].filter(Boolean).join(', with ') : has('moon') || !p.sky[0] ? '' : `There is ${p.sky[0]}`,
     `Palette of ${p.luckyEn} and ${p.tint[0]}, ${p.glow[0]}`,
-    an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Soft cinematic light, natural skin, realistic hands',
+    tail,
   ].map(x => x.trim().replace(/[.,\s]+$/, '')).filter(Boolean).join('. ') + '.';
+  //   上限（900字）を超える組み合わせの日は、末尾の画質の言葉だけを短くする（途中で文が切れないように）
+  let fullPrompt = compose(an ? 'Expressive detailed eyes, natural hands, clean line art, cinematic lighting' : 'Soft cinematic light, natural skin, realistic hands');
+  if(fullPrompt.length > PROMPT_MAX) fullPrompt = compose(an ? 'Expressive eyes, natural hands' : 'Realistic hands');
 
   const negPrompt = 'nude, nsfw, revealing, exposed, child, teenager, closed eyes, bad anatomy, extra limbs, extra fingers, deformed, blurry, low quality, watermark, text';
 

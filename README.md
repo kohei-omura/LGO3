@@ -10,12 +10,22 @@
 | `index.html` | アプリ本体（HTML / CSS / 占いエンジン / 画像生成をすべて内包） |
 | `manifest.json` | PWAマニフェスト（名前・テーマ色・アイコン） |
 | `sw.js` | Service Worker（アプリシェルのキャッシュとオフライン起動） |
-| `assets/icons/` | アプリアイコン（192 / 512 / maskable / apple-touch） |
+| `assets/icons/` | アプリアイコン（192 / 512 / maskable / apple-touch / favicon）。元絵は `tools/icon/icon.svg`。差し替えたら `?v=` を index.html・manifest.json・sw.js でそろえて上げる |
 | `assets/splash/` | iOS起動スプラッシュ。ファイル名は `<幅>x<高>.png` |
 | `assets/ai/` | 端末内AI超解像（TensorFlow.js・2xNomosUni）と端末内生成（onnxruntime-web）。ライセンス同梱 |
 | `tools/tests/` | 自動テスト（`app.mjs`）と、占いの計算を別の計算と突き合わせるテスト（`check_divination.py`） |
 | `diag.html` | 実機診断（端末内生成が動くかを判定） |
 | `diag-gen.html` | 端末内生成テスト（読み込みのどの段階で落ちるかを記録） |
+
+## アプリの入れ直し（引き継ぎ）
+
+iPhone のアイコンと起動画面は「ホーム画面に追加」した時のまま変わらないので、新しくするには入れ直します。データは ⚙ 設定 →「📲 アプリの入れ直し」で運べます。
+
+| 運ぶ物 | 方法 |
+| --- | --- |
+| APIキー・設定 | 引き継ぎコード（端末のクリップボードだけを通る。貼り付けたら空にする） |
+| 画像の履歴・★ | ファイル（`.lgo`）に保存して読み込む。APIキーは入らない |
+| 端末内生成のモデル | 運べない（新しいアプリでダウンロードし直す） |
 
 ## 占術エンジン
 

@@ -1,17 +1,17 @@
 // 運気の女神 Lucky Girl Oracle ── Service Worker
 // アプリシェル(HTML/アイコン)をキャッシュしてオフライン起動＆高速再表示。
 // 画像生成API(Pollinations/Horde)など外部オリジンはSWを介さずネットワークへ通す。
-const CACHE = 'lg-oracle-v38';
+const CACHE = 'lg-oracle-v39';
 const FONT_CACHE = 'lg-fonts-v1';   // Google Fonts（更新頻度が低いので別枠で長期保持）
 
 // アプリシェル: 起動に必須のものだけ。スプラッシュ(assets/splash)は
 // iOS が起動時に直接読むためSWキャッシュ不要 → 初回インストールを軽くする。
 const ASSETS = [
   './', './index.html', './local-run.html', './manifest.json',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/icon-512-maskable.png',
-  './assets/icons/apple-touch-icon.png',
+  './assets/icons/icon-192.png?v=2',
+  './assets/icons/icon-512.png?v=2',
+  './assets/icons/icon-512-maskable.png?v=2',
+  './assets/icons/apple-touch-icon.png?v=2',
   // 端末内生成の部品（オフライン時にも必要）。?v= は assets/ai/local-gen.js の AV とそろえる
   './assets/ai/local-gen.js?v=2026-11-21c',
   './assets/ai/local-gen-worker.js?v=2026-11-21c',
